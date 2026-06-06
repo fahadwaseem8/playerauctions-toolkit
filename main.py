@@ -15,11 +15,12 @@ logging.basicConfig(
 # --- SCRIPT CONFIGURATION ---
 ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
 
+# Optional: Paste your cookie string here to bypass the terminal prompt.
+# Leave it as "" to prompt for it at runtime.
+COOKIE = ""
+
 SIMPLE_DESC = (
-    "<p><b>Pokémon GO Service Overview</b><br>"
-    "Delivery starts as soon as possible after payment confirmation.<br>"
-    "100% safe and manual delivery by experienced players.<br>"
-    "Please drop a message in chat right after ordering.</p>"
+    "<p>📦 Pok&eacute;mon GO Service Overview<br /><br />⚡ Quick Delivery<br /><br />Delivery starts as soon as possible after your order &mdash; subject to server stability.<br /><br />🔐 Safest Service Possible<br /><br />We prioritize account security and use trusted methods only&mdash;no shortcuts, no third-party risks.<br /><br />📩 How to Start<br /><br />Place your order ➤ Message us via PA Chat ➤ We begin instantly!<br />💬 Available 24/7 for communication.<br /><br />🛍 Services We Offer<br /><br />&bull; Item Farming<br />&bull; Leveling<br />&bull; Pok&eacute;mon Catching<br />&bull; Trading<br />&bull; Stardust Farming<br />&bull; Custom Orders available!<br /><br />🚫 We Don&rsquo;t Offer<br /><br />❌ Pok&eacute;Coins<br />❌ Go Battle League Orders<br />✅ Everything else is available &mdash; no matter how rare, grindy, or complex the task is. Just ask!<br /><br />👥 Who We Are<br /><br />A top-tier team with 8+ years of experience in Pok&eacute;mon GO.<br />We focus on quality, professionalism, and fair prices.<br /><br />📜 Our Rules<br /><br />&bull; Only the best boosters assigned<br />&bull; 100% safe &amp; secure<br />&bull; Legitimate, careful play<br />&bull; We always resolve issues<br /><br />🕒 24/7 Availability<br /><br />Message us anytime on PA chat!<br />Friendly support + Fast delivery = Best experience 🔥<br /><br />💸 Discounts &amp; Loyalty Perks<br /><br />Returning customers get exclusive deals and loyalty discounts.<br />Stay with us for unbeatable offers!<br /><br />📦 About Your Order &ndash; Pok&eacute;mon Catching (4,500 Catches)<br /><br />🔥 One of the cheapest and fastest catching services on PlayerAuctions!<br /><br />🎯 We&rsquo;ll log in to your account and begin catching Pok&eacute;mon + spinning Pok&eacute;Stops at high speed &mdash; over 20&ndash;30 catches per minute!<br /><br />🕒 After login and a 2-hour cooldown, the service takes approximately 8&ndash;12 hours, depending on wild spawns and luck.<br /><br />💥 This service offers incredible progress in:<br />&bull; Stardust<br />&bull; XP<br />&bull; Medals (Type, Pok&eacute;Stop, Catch count)<br />&bull; Tasks<br />&bull; Plus chances to snag Shinies and IV100 Pok&eacute;mon &mdash; all will be kept on your account!<br /><br />🔐 Account Login Required to complete the order.</p>"
 )
 
 # Dynamically generate your 10 production offers
@@ -60,7 +61,13 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
 
 async def main():
     print("--- PlayerAuctions Bulk Offers Production Script ---")
-    live_cookie = input("Paste your complete cookie string and press Enter: ").strip()
+    
+    # Check if a cookie is hardcoded, otherwise prompt the user
+    live_cookie = COOKIE.strip()
+    if live_cookie:
+        logging.info("Using cookie string configured in script code.")
+    else:
+        live_cookie = input("Paste your complete cookie string and press Enter: ").strip()
     
     if not live_cookie:
         logging.error("Cookie string cannot be empty. Exiting.")
@@ -89,7 +96,6 @@ async def main():
         for index, offer in enumerate(OFFERS):
             await post_offer(client, headers, offer)
             
-            # Sleep after every offer except the last one
             if index < len(OFFERS) - 1:
                 logging.info("Enforcing 6-second rate-limit buffer...")
                 await asyncio.sleep(6)
