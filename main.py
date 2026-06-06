@@ -1,6 +1,7 @@
 import asyncio
 import httpx
 import logging
+import sys
 
 # --- LOGGING CONFIGURATION ---
 logging.basicConfig(
@@ -48,6 +49,13 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
         response.raise_for_status()
         
         resp_data = response.json()
+        
+        # --- AUTO-HALT LOGIC ---
+        if resp_data.get("message") == "Request too many times.":
+            logging.error("CRITICAL: Macro Rate Limit (Hourly/Daily) reached!")
+            logging.error("The server is blocking further actions. Aborting script to protect account.")
+            sys.exit(1)
+        
         if resp_data.get("isSuccess"):
             logging.info(f"Success: {title_short}... | Offer ID: {resp_data.get('data', {}).get('offerId')} | Price: ${offer.get('price')}")
         else:
