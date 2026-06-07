@@ -1,38 +1,58 @@
-# PlayerAuctions Bulk Offers Script
+# PlayerAuctions Automation Suite
 
-A private, asynchronous Python script to bulk-create and manage Pokémon GO powerleveling offers on PlayerAuctions using `httpx` and `asyncio`.
+A private Python automation suite designed to scrape competitor storefronts and bulk-publish Pokémon GO powerleveling offers on PlayerAuctions.
 
-## Core Functionality
+This suite consists of two core scripts: a Store Scraper (`pa_scraper.py`) to extract market data and a Bulk Publisher (`pa_publisher.py`) to asynchronously upload listings.
 
-* **Asynchronous Execution:** Submits multiple requests efficiently using non-blocking I/O.
-* **Persistent Logging:** Automatically appends execution details, request metrics, and API responses to `offers.log` alongside standard terminal output.
-* **Rate-Limit Compliance:** Implements a strict 6-second delay between successful requests to prevent triggering the server's spam filter.
-* **Strict Validation:** Pre-checks all offer prices and category names before sending API requests to prevent malformed data from reaching the server.
+---
+
+## Tool 1: The Store Scraper (`pa_scraper.py`)
+
+A specialized web scraper that bypasses Cloudflare's bot protection to clone a target user's entire storefront.
+
+### Core Functionality
+
+* **Cloudflare Bypass:** Utilizes `curl_cffi` to spoof modern Chrome TLS fingerprints, allowing it to read server-side rendered (SSR) HTML without triggering Captchas.
+* **Smart Parsing:** Uses `BeautifulSoup` to extract deeply nested titles, categories, and prices directly from the Document Object Model (DOM).
+* **Auto-Pagination:** Automatically detects and navigates through all pages of a seller's store until the inventory is exhausted.
+* **Category Normalization:** Automatically maps a competitor's category strings to the strict format required by the publisher script.
+* **Seamless Export:** Completely overwrites and formats the local `offers.txt` file so it is immediately ready for the publisher script.
+
+---
+
+## Tool 2: The Bulk Publisher (`pa_publisher.py`)
+
+An asynchronous uploader that reads `offers.txt` and pushes the listings directly to your PlayerAuctions store.
+
+### Core Functionality
+
+* **Asynchronous Execution:** Submits multiple requests efficiently using non-blocking I/O (`httpx` & `asyncio`).
+* **Rich HTML Descriptions:** Automatically injects a highly formatted, CSS-styled HTML description template into every offer for a premium storefront appearance.
+* **Rate-Limit Compliance:** Implements a strict 6-second delay between successful requests to prevent triggering the server's automated spam filters.
+* **Strict Validation:** Pre-checks all offer prices (minimum $5.00) and category names before sending API requests to prevent malformed data from reaching the server.
 * **Session Protection:** Automatically halts execution if the PlayerAuctions session cookie expires (401 Unauthorized) or if account-level macro rate limits are hit.
 
----
+### Rate Limiting Insights
 
-## Rate Limiting Insights
-
-Through empirical testing on 2026-06-06, the PlayerAuctions endpoint enforces a fixed window rate limit threshold:
+Through empirical testing, the PlayerAuctions endpoint enforces a fixed window rate limit threshold:
 
 * **The Floor:** 1 request every 5 seconds.
-* **Behavior:** Failed requests (due to rate limits) do *not* reset the server's internal cooldown timer. If a request is rejected with `Operated too frequent, please try again later`, the server measures the next window from the last *successful* request timestamp.
-* **Production Delay:** Set to **6 seconds** to accommodate network jitter and minor server response fluctuations.
+* **Behavior:** Failed requests do not reset the server's internal cooldown timer. If a request is rejected with `Operated too frequent, please try again later`, the server measures the next window from the last successful request timestamp.
+* **Production Delay:** Set to **6 seconds** to accommodate network jitter and ensure continuous operation.
 
 ---
 
-## 🛠 Configuration: The `offers.txt` File
+## Configuration: The `offers.txt` File
 
-The script relies on a local `offers.txt` file to generate the listings. Every single offer must be placed on its own line using a strict, pipe-separated (`|`) format.
+While the scraper generates this file automatically, you can also create or edit it manually. Every single offer must be placed on its own line using a strict, pipe-separated (`|`) format.
 
 ### Line Format
 
 **`Title string (can contain pipes) | Price | Category`**
 
-* **Title:** The name of your service. You *can* use pipes `|` inside the title for styling (e.g., `Fast | Safe`). The script safely reads from right to left to find the price and category.
-* **Price:** **MUST BE $5.00 OR HIGHER.** PlayerAuctions enforces a hard $5 minimum. Decimals are fully supported (e.g., `14.99`). Do not include the `$` symbol.
-* **Category:** Must exactly match one of the predefined categories listed below.
+* **Title:** The name of your service. You may use pipes `|` inside the title for styling. The script reads from right to left to isolate the price and category.
+* **Price:** **MUST BE $5.00 OR HIGHER.** PlayerAuctions enforces a strict $5 minimum. Decimals are fully supported (e.g., `14.99`). Do not include the `$` symbol.
+* **Category:** Must exactly match one of the predefined categories.
 
 ### Available Categories
 
@@ -59,36 +79,52 @@ Pilot Platinum Medal Completion | 10,000,000 Trade Distance KM | Fast Delivery |
 
 ---
 
-## Requirements and Environment
+## Requirements and Setup
 
 ### Prerequisites
 
-* Python 3.8 or higher
-* Valid authentication cookies from an active PlayerAuctions session.
+* Python 3.8 or higher.
+* A valid authentication cookie from an active PlayerAuctions session (required for the publisher script).
 
 ### Dependencies
 
-Install the required HTTP client library:
+Install the required network and parsing libraries:
 
 ```bash
-pip install httpx
+pip install httpx curl_cffi beautifulsoup4
 
 ```
 
 ---
 
-## 🚀 Running the Script
+## Execution Workflow
 
-1. Open your browser, log in to PlayerAuctions, and open the Developer Tools (Network Tab).
-2. Perform a quick action (like clicking edit on an offer) to generate a fresh network request.
-3. Copy the entire raw `Cookie` string from the Request Headers.
-4. Run the script in your terminal:
+### Step 1: Scrape a Competitor (Optional)
+
+If you wish to clone a store's layout and pricing to use as a baseline:
+
+1. Run the scraper in your terminal:
 ```bash
-python main.py
+python pa_scraper.py
 
 ```
 
 
-5. Paste the cookie string when prompted by the terminal (or hardcode it into the `COOKIE` variable in `main.py`).
+2. Enter the target username (e.g., `gamingtrade`) when prompted.
+3. The script will navigate the target store and generate a populated `offers.txt` file.
 
-**Note:** Session cookies typically expire or rotate after 10–15 minutes. If running massive batches (100+ offers), the script will automatically pause and exit with a `401 Unauthorized` error when the session dies. You will need to grab a fresh cookie from the browser to resume.
+### Step 2: Publish Offers
+
+1. Open your browser, log in to PlayerAuctions, and navigate to the Developer Tools (Network Tab).
+2. Perform a quick action (such as clicking 'edit' on an existing offer) to generate a fresh network request.
+3. Copy the entire raw `Cookie` string from the Request Headers.
+4. Run the publisher script:
+```bash
+python pa_publisher.py
+
+```
+
+
+5. Paste the cookie string when prompted in the terminal.
+
+**Note regarding session tokens:** Session cookies typically expire or rotate after 10 to 15 minutes. If you are processing large batches (100+ offers), the script will automatically pause and exit with a `401 Unauthorized` error when the session expires. You must acquire a fresh cookie from the browser network tab to resume the upload process.
