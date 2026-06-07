@@ -165,7 +165,7 @@ async def main():
 
     logging.info(f"Starting bulk creation for {len(OFFERS)} offers found in '{FILE_NAME}'...")
     
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=10.0) as client:
         for index, offer in enumerate(OFFERS):
             await post_offer(client, headers, offer)
             
