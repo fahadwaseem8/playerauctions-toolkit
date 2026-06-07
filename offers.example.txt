@@ -1,3 +1,4 @@
-# Format: Title | Optional Detail | Another Detail | Price (Whole Number Only)
-Example Service Name | 10M XP | 5000 Catches | Fast Delivery | 15
-Another Custom Offer Title | Any Shadow or Legendary | Raid Passes Not Included | 5
+# Format: Title | Optional Detail | Another Detail | Price (Decimals Supported) | Category
+Example Service Name | 10M XP | 5000 Catches | Fast Delivery | 14.99 | Levelling
+Another Custom Offer Title | Any Shadow or Legendary | Raid Passes Not Included | 5 | Powerleveling
+Pilot Platinum Medal Completion | 10,000,000 Trade Distance KM | Fast & Safe Delivery | 14.99 | Pokemon Trading

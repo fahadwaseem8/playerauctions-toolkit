@@ -17,7 +17,8 @@ logging.basicConfig(
 
 # --- SCRIPT CONFIGURATION ---
 ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
-COOKIE = ""
+# You can hardcode your cookie here, or leave it blank to be prompted in the terminal
+COOKIE = "" 
 FILE_NAME = "offers.txt"
 
 # Reference IDs for different service categories
@@ -58,9 +59,8 @@ with open(FILE_NAME, "r", encoding="utf-8") as file:
             price_str = parts[-2].strip()        # Second to last item
             title = "|".join(parts[:-2]).strip() # Everything else becomes the title
             
-            # 1. Parse & Validate Price (Now supports decimals)
+            # 1. Parse & Validate Price (Supports decimals)
             try:
-                # Convert string to a float instead of an int, and round to 2 decimal places
                 price = round(float(price_str), 2)
                 
                 if price < 5.00:
@@ -102,7 +102,7 @@ with open(FILE_NAME, "r", encoding="utf-8") as file:
             "actionType": ""
         }
         OFFERS.append(offer)
-        
+
 async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
     title_short = offer.get('title')[:15]
     try:
@@ -111,23 +111,32 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
         
         resp_data = response.json()
         
-        # --- AUTO-HALT LOGIC ---
+        # --- AUTO-HALT LOGIC FOR PA RATE LIMITS ---
         if resp_data.get("message") == "Request too many times.":
             logging.error("CRITICAL: Macro Rate Limit (Hourly/Daily) reached!")
             logging.error("The server is blocking further actions. Aborting script to protect account.")
             sys.exit(1)
         
         if resp_data.get("isSuccess"):
-            # Format the output price to always show two decimal places in the terminal
             logging.info(f"Success: {title_short}... | Offer ID: {resp_data.get('data', {}).get('offerId')} | Price: ${offer.get('price'):.2f}")
         else:
             logging.warning(f"Rejected: {title_short}... | Message: {resp_data.get('message')}")
         return resp_data
         
     except httpx.HTTPStatusError as e:
+        # --- NEW 401 AUTO-HALT FOR EXPIRED SESSIONS ---
+        if e.response.status_code == 401:
+            logging.error(f"CRITICAL: 401 Unauthorized on '{title_short}...'.")
+            logging.error("Your API session cookie has expired or rotated.")
+            logging.error("Grab a fresh cookie string from your browser's Network tab and restart.")
+            sys.exit(1)
+            
         logging.error(f"HTTP Error for '{title_short}...': {e.response.status_code} - {e.response.text}")
+    except httpx.RequestError as e:
+        # Better logging for network drops/timeouts
+        logging.error(f"Network Error for '{title_short}...': {type(e).__name__} while requesting {e.request.url}")
     except Exception as e:
-        logging.error(f"Request Failure for '{title_short}...': {str(e)}")
+        logging.error(f"Unexpected Failure for '{title_short}...': {type(e).__name__} - {str(e)}")
 
 async def main():
     print("--- PlayerAuctions Bulk Offers Production Script ---")
@@ -165,7 +174,8 @@ async def main():
 
     logging.info(f"Starting bulk creation for {len(OFFERS)} offers found in '{FILE_NAME}'...")
     
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    # 30-second timeout ensures the initial TLS handshake has plenty of time
+    async with httpx.AsyncClient(timeout=30.0) as client:
         for index, offer in enumerate(OFFERS):
             await post_offer(client, headers, offer)
             
