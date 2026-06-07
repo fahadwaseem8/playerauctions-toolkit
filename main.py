@@ -20,12 +20,17 @@ ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
 COOKIE = ""
 FILE_NAME = "offers.txt"
 
-# Reference IDs for different service categories (Kept for tracking, currently unused)
+# Reference IDs for different service categories
 CATEGORY_IDS = {
     "Custom Offer": 3295,
     "Levelling": 523,
-    "Powerleveling": 4615,
-    "Pokemon Catching": 4615
+    "Pokemon Catching": 4615,
+    "Item Farming": 4066,
+    "Pokecoin Farming": 4068,
+    "Pokemon Trading": 4069,
+    "Shundo Farming": 5683,
+    "Stardust Farming": 4067,
+    "Powerleveling": 4615
 }
 
 SIMPLE_DESC = (
@@ -47,20 +52,41 @@ with open(FILE_NAME, "r", encoding="utf-8") as file:
             
         parts = line.split("|")
         
-        # If there is at least one pipe, the last part is the price
-        if len(parts) > 1:
-            price_str = parts[-1].strip() # Grabs the absolute last item
-            title = "|".join(parts[:-1]).strip() # Re-joins everything else into the title
+        # We expect at least Title | Price | Category
+        if len(parts) >= 3:
+            category_str = parts[-1].strip()     # Absolute last item
+            price_str = parts[-2].strip()        # Second to last item
+            title = "|".join(parts[:-2]).strip() # Everything else becomes the title
             
+            # 1. Parse & Validate Price (Now supports decimals)
             try:
-                price = int(price_str)
+                # Convert string to a float instead of an int, and round to 2 decimal places
+                price = round(float(price_str), 2)
+                
+                if price < 5.00:
+                    logging.error(f"CRITICAL ERROR on Line {line_number}: Price is ${price:.2f}. PlayerAuctions requires a minimum of $5.00.")
+                    logging.error("Please fix your offers.txt file and restart the script.")
+                    sys.exit(1)
             except ValueError:
-                logging.warning(f"Line {line_number}: '{price_str}' is not a valid number. Defaulting to $10.")
-                price = 10
+                logging.error(f"CRITICAL ERROR on Line {line_number}: '{price_str}' is not a valid number for the price.")
+                logging.error("Please fix your offers.txt file and restart the script.")
+                sys.exit(1)
+                
+            # 2. Validate Category ID
+            if category_str not in CATEGORY_IDS:
+                logging.error(f"CRITICAL ERROR on Line {line_number}: Unknown category '{category_str}'.")
+                logging.error(f"Valid categories are: {', '.join(CATEGORY_IDS.keys())}")
+                logging.error("Please fix your offers.txt file and restart the script.")
+                sys.exit(1)
+            
+            parent_item_id = CATEGORY_IDS[category_str]
+                
         else:
-            # Fallback if a line has no pipes at all
-            title = parts[0].strip()
-            price = 10
+            # Reject if the line does not have both a price and a category
+            logging.error(f"CRITICAL ERROR on Line {line_number}: Missing price or category separator ('|').")
+            logging.error("Format must be: Title | Price | Category")
+            logging.error("Please fix your offers.txt file and restart the script.")
+            sys.exit(1)
             
         offer = {
             "offerId": None,
@@ -71,12 +97,12 @@ with open(FILE_NAME, "r", encoding="utf-8") as file:
             "agreeCheck": True,
             "price": price, 
             "totalUnit": 1,
-            "parentItemId": 4615, 
+            "parentItemId": parent_item_id, 
             "itemId": "",
             "actionType": ""
         }
         OFFERS.append(offer)
-
+        
 async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
     title_short = offer.get('title')[:15]
     try:
@@ -92,7 +118,8 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
             sys.exit(1)
         
         if resp_data.get("isSuccess"):
-            logging.info(f"Success: {title_short}... | Offer ID: {resp_data.get('data', {}).get('offerId')} | Price: ${offer.get('price')}")
+            # Format the output price to always show two decimal places in the terminal
+            logging.info(f"Success: {title_short}... | Offer ID: {resp_data.get('data', {}).get('offerId')} | Price: ${offer.get('price'):.2f}")
         else:
             logging.warning(f"Rejected: {title_short}... | Message: {resp_data.get('message')}")
         return resp_data
