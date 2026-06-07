@@ -35,10 +35,10 @@ CATEGORY_IDS = {
 }
 
 SIMPLE_DESC = """
-<div style="font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: #D1D5E6; background-color: #12141C; text-align: left; padding: 20px; border-radius: 12px; max-width: 1000px; margin: 0 auto;">
+<div style="font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: #D1D5E6; background-color: #242B3A; text-align: left; padding: 20px; border-radius: 12px; max-width: 1000px; margin: 0 auto;">
 
     <div style="display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 24px;">
-        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2A2F45; background: #161926; border-radius: 8px;">
+        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2F394D; background: #131720; border-radius: 8px;">
             <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 12px;">Trust &amp; Safety</div>
             <div style="font-size: 11pt; line-height: 1.6;">
                 &bull; Pokémon GO Booster since 2022<br>
@@ -48,7 +48,7 @@ SIMPLE_DESC = """
             </div>
         </div>
 
-        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2A2F45; background: #161926; border-radius: 8px;">
+        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2F394D; background: #131720; border-radius: 8px;">
             <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 12px;">Login Information</div>
             <div style="font-size: 11pt; line-height: 1.6;">
                 &bull; <strong>All login methods supported EXCEPT Apple ID.</strong><br>
@@ -56,7 +56,7 @@ SIMPLE_DESC = """
             </div>
         </div>
 
-        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2A2F45; background: #161926; border-radius: 8px;">
+        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2F394D; background: #131720; border-radius: 8px;">
             <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 12px;">Bundles &amp; Pre-orders</div>
             <div style="font-size: 11pt; line-height: 1.6;">
                 &bull; Pre-ordering locks in your price and guarantees priority.<br>
@@ -66,53 +66,53 @@ SIMPLE_DESC = """
         </div>
     </div>
 
-    <div style="box-sizing: border-box; margin: 0 0 24px; padding: 20px; border: 1px solid #2A2F45; background: #1C1F2E; border-radius: 8px; text-align: center;">
+    <div style="box-sizing: border-box; margin: 0 0 24px; padding: 20px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px; text-align: center;">
         <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 8px;">Full Service Catalog</div>
         <div style="font-size: 11pt; color: #A8B2CC;">
             Use the categories below to browse my full range of services. If you are unsure which offer fits your request, simply send me a message!
         </div>
     </div>
 
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2A2F45; background: #1C1F2E; border-radius: 8px;">
+    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
         <h3 style="margin: 0 0 16px; color: #4DB8FF; font-size: 16pt;">Main Categories</h3>
         <div style="display: flex; flex-wrap: wrap; gap: 16px;">
             
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Daily Farming &mdash; Catches</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Regular, Shiny, Hundo and Shundo catches. Great for EXP, Stardust, and Candy.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Raiding Offers</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Tier 1, 3, Legendary, Mega, Mythical, Elite and event raids.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Stardust Farming</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Fast and cost-effective methods to accumulate massive amounts of Stardust.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Shadow Pok&eacute;mon &amp; Rockets</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Shadow catches, Grunt/Leader battles, and Rocket-related farming.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Experience Grind</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Targeted runs for fast and efficient player level progression.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Dynamax Services</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Max Battles, events, and all Dynamax/Gigantamax needs.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Bag Refill &amp; Item Farming</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Restocking Pok&eacute; Balls, potions, revives, and berries.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Events &amp; Limited Time Offers</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Go Fests, Go Tours, Go Wild Areas, City Safari, and Community Days.</span>
             </div>
@@ -120,26 +120,26 @@ SIMPLE_DESC = """
         </div>
     </div>
 
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2A2F45; background: #1C1F2E; border-radius: 8px;">
+    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
         <h3 style="margin: 0 0 16px; color: #4DFFB8; font-size: 16pt;">Trade Services</h3>
         <div style="display: flex; flex-wrap: wrap; gap: 16px;">
             
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Specific Pok&eacute;mon</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Message me with your specific request.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Trade Bundles</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Multiple Pok&eacute;mon grouped into one discounted offer.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Legendary &amp; Shiny Trades</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Rare shiny variants and legendary unlocks.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Exclusive Encounters</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Mewtwo, Rayquaza, and Galarian Birds (Articuno, Zapdos, Moltres).</span>
             </div>
@@ -147,26 +147,26 @@ SIMPLE_DESC = """
         </div>
     </div>
 
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2A2F45; background: #1C1F2E; border-radius: 8px;">
+    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
         <h3 style="margin: 0 0 16px; color: #B84DFF; font-size: 16pt;">Specialized Hunting &amp; Services</h3>
         <div style="display: flex; flex-wrap: wrap; gap: 16px;">
             
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Mystery Boxes</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Meltan Box unlocking.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Zygarde Cells &amp; Level Reqs</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Cell gathering and complex tasks for account leveling.</span>
             </div>
 
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Hard-to-Find Captures</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Regionals, Lake Trio, Ditto, Vivillon patterns, and Stamp Rally Pikachu.</span>
             </div>
             
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #161926; border-radius: 6px;">
+            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
                 <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Hundo, Shundo &amp; PvP IVs</span>
                 <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Targeted hunts for perfect stats with optional unique-only settings.</span>
             </div>
@@ -174,15 +174,15 @@ SIMPLE_DESC = """
         </div>
     </div>
 
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2A2F45; background: #1C1F2E; border-radius: 8px;">
+    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
         <h3 style="margin: 0 0 16px; color: #FFD700; font-size: 16pt;">Ready Accounts</h3>
-        <div style="display: block; padding: 16px; border-left: 3px solid #FFD700; background: #161926; border-radius: 6px;">
+        <div style="display: block; padding: 16px; border-left: 3px solid #FFD700; background: #131720; border-radius: 6px;">
             <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Browse All Accounts</span>
             <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Search my store for ready-to-play accounts tailored for different goals, budgets, and playstyles.</span>
         </div>
     </div>
 
-<div style="padding: 20px; text-align: center; background: #161926; border-radius: 8px; border: 1px solid #2A2F45;">
+    <div style="padding: 20px; text-align: center; background: #131720; border-radius: 8px; border: 1px solid #2F394D;">
         <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 8px;">Got Questions or Special Requests?</div>
         <div style="font-size: 11pt; color: #A8B2CC;">
             I am always ready to help you construct a custom order. <a href="https://www.playerauctions.com/store/frizzy9/" style="color: #4DB8FF; text-decoration: none; font-weight: bold;"><br>Send me a message directly through PlayerAuctions anytime!</a>
