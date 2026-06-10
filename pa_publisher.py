@@ -2,6 +2,7 @@ import asyncio
 # pyrefly: ignore [missing-import]
 import httpx
 import logging
+import random
 import sys
 import os
 
@@ -256,6 +257,9 @@ with open(FILE_NAME, "r", encoding="utf-8") as file:
             "actionType": ""
         }
         OFFERS.append(offer)
+
+random.shuffle(OFFERS)
+logging.info(f"Loaded {len(OFFERS)} offers from '{FILE_NAME}' in randomized order.")
 
 async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
     title_short = offer.get('title')[:15]
