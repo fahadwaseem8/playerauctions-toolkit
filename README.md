@@ -86,14 +86,28 @@ Pilot Platinum Medal Completion | 10,000,000 Trade Distance KM | Fast Delivery |
 * Python 3.8 or higher.
 * A valid authentication cookie from an active PlayerAuctions session (required for the publisher script).
 
-### Dependencies
+### Setup & Dependencies
 
-Install the required network and parsing libraries:
+1. **Create and Activate Virtual Environment (Recommended):**
+   ```powershell
+   # Create the virtual environment
+   python -m venv venv
 
-```bash
-pip install httpx curl_cffi beautifulsoup4
+   # Activate the virtual environment (Windows)
+   venv\Scripts\activate
+   ```
+   *(For macOS/Linux, use `source venv/bin/activate`)*
 
-```
+   > [!TIP]
+   > **PowerShell Execution Policy Error:** If you get a `SecurityError` indicating that script execution is disabled on your system, run the following command to temporarily permit script execution for your current shell session, then try activating again:
+   > ```powershell
+   > Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+   > ```
+
+2. **Install Required Libraries:**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
 ---
 
