@@ -5,6 +5,11 @@ import logging
 import random
 import sys
 import os
+import atexit
+
+def _pause_on_exit():
+    input("\nPress Enter to exit...")
+atexit.register(_pause_on_exit)
 
 # --- LOGGING CONFIGURATION ---
 logging.basicConfig(
