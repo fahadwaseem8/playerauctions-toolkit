@@ -21,6 +21,7 @@ ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
 # You can hardcode your cookie here, or leave it blank to be prompted in the terminal
 COOKIE = "" 
 FILE_NAME = "offers.txt"
+TEMP_FILE = "offers_remaining.txt"
 
 # Reference IDs for different service categories
 CATEGORY_IDS = {
@@ -35,236 +36,144 @@ CATEGORY_IDS = {
     "Powerleveling": 4615
 }
 
-SIMPLE_DESC = """
-<div style="font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: #D1D5E6; background-color: #242B3A; text-align: left; padding: 20px; border-radius: 12px; max-width: 1000px; margin: 0 auto;">
-
-    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 24px;">
-        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2F394D; background: #131720; border-radius: 8px;">
-            <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 12px;">Trust &amp; Safety</div>
-            <div style="font-size: 11pt; line-height: 1.6;">
-                &bull; Pokémon GO Booster since 2022<br>
-                &bull; 100+ successful orders on PlayerAuctions<br>
-                &bull; 99%+ positive rating<br>
-                &bull; Your safety is my top priority
-            </div>
-        </div>
-
-        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2F394D; background: #131720; border-radius: 8px;">
-            <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 12px;">Login Information</div>
-            <div style="font-size: 11pt; line-height: 1.6;">
-                &bull; <strong>All login methods supported EXCEPT Apple ID.</strong><br>
-                &bull; If you use Apple ID, please go to Settings &rarr; Account &rarr; Link Google / Facebook / PTC to enable alternative logins.
-            </div>
-        </div>
-
-        <div style="flex: 1 1 300px; box-sizing: border-box; padding: 20px; border: 1px solid #2F394D; background: #131720; border-radius: 8px;">
-            <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 12px;">Bundles &amp; Pre-orders</div>
-            <div style="font-size: 11pt; line-height: 1.6;">
-                &bull; Pre-ordering locks in your price and guarantees priority.<br>
-                &bull; Multiple services can be bundled and completed simultaneously.<br>
-                &bull; Contact me for custom package discounts!
-            </div>
-        </div>
-    </div>
-
-    <div style="box-sizing: border-box; margin: 0 0 24px; padding: 20px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px; text-align: center;">
-        <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 8px;">Full Service Catalog</div>
-        <div style="font-size: 11pt; color: #A8B2CC;">
-            Use the categories below to browse my full range of services. If you are unsure which offer fits your request, simply send me a message!
-        </div>
-    </div>
-
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
-        <h3 style="margin: 0 0 16px; color: #4DB8FF; font-size: 16pt;">Main Categories</h3>
-        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
-            
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Daily Farming &mdash; Catches</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Regular, Shiny, Hundo and Shundo catches. Great for EXP, Stardust, and Candy.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Raiding Offers</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Tier 1, 3, Legendary, Mega, Mythical, Elite and event raids.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Stardust Farming</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Fast and cost-effective methods to accumulate massive amounts of Stardust.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Shadow Pok&eacute;mon &amp; Rockets</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Shadow catches, Grunt/Leader battles, and Rocket-related farming.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Experience Grind</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Targeted runs for fast and efficient player level progression.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Dynamax Services</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Max Battles, events, and all Dynamax/Gigantamax needs.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Bag Refill &amp; Item Farming</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Restocking Pok&eacute; Balls, potions, revives, and berries.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DB8FF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Events &amp; Limited Time Offers</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Go Fests, Go Tours, Go Wild Areas, City Safari, and Community Days.</span>
-            </div>
-
-        </div>
-    </div>
-
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
-        <h3 style="margin: 0 0 16px; color: #4DFFB8; font-size: 16pt;">Trade Services</h3>
-        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
-            
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Specific Pok&eacute;mon</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Message me with your specific request.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Trade Bundles</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Multiple Pok&eacute;mon grouped into one discounted offer.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Legendary &amp; Shiny Trades</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Rare shiny variants and legendary unlocks.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #4DFFB8; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Exclusive Encounters</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Mewtwo, Rayquaza, and Galarian Birds (Articuno, Zapdos, Moltres).</span>
-            </div>
-
-        </div>
-    </div>
-
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
-        <h3 style="margin: 0 0 16px; color: #B84DFF; font-size: 16pt;">Specialized Hunting &amp; Services</h3>
-        <div style="display: flex; flex-wrap: wrap; gap: 16px;">
-            
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Mystery Boxes</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Meltan Box unlocking.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Zygarde Cells &amp; Level Reqs</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Cell gathering and complex tasks for account leveling.</span>
-            </div>
-
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Hard-to-Find Captures</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Regionals, Lake Trio, Ditto, Vivillon patterns, and Stamp Rally Pikachu.</span>
-            </div>
-            
-            <div style="flex: 1 1 300px; padding: 16px; border-left: 3px solid #B84DFF; background: #131720; border-radius: 6px;">
-                <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Hundo, Shundo &amp; PvP IVs</span>
-                <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Targeted hunts for perfect stats with optional unique-only settings.</span>
-            </div>
-
-        </div>
-    </div>
-
-    <div style="margin: 0 0 24px; padding: 24px; border: 1px solid #2F394D; background: #1B212D; border-radius: 8px;">
-        <h3 style="margin: 0 0 16px; color: #FFD700; font-size: 16pt;">Ready Accounts</h3>
-        <div style="display: block; padding: 16px; border-left: 3px solid #FFD700; background: #131720; border-radius: 6px;">
-            <span style="display: block; font-size: 12.5pt; font-weight: bold; color: #FFFFFF; margin-bottom: 6px;">Browse All Accounts</span>
-            <span style="display: block; font-size: 10.5pt; color: #A8B2CC; line-height: 1.4;">Search my store for ready-to-play accounts tailored for different goals, budgets, and playstyles.</span>
-        </div>
-    </div>
-
-    <div style="padding: 20px; text-align: center; background: #131720; border-radius: 8px; border: 1px solid #2F394D;">
-        <div style="font-size: 14pt; font-weight: bold; color: #FFFFFF; margin-bottom: 8px;">Got Questions or Special Requests?</div>
-        <div style="font-size: 11pt; color: #A8B2CC;">
-            I am always ready to help you construct a custom order. <a href="https://www.playerauctions.com/store/anasw866/" style="color: #4DB8FF; text-decoration: none; font-weight: bold;"><br>Send me a message directly through PlayerAuctions anytime!</a>
-        </div>
-    </div>
-
-</div>
-"""
-
-# --- READ OFFERS FROM TEXT FILE ---
-OFFERS = []
-if not os.path.exists(FILE_NAME):
-    logging.error(f"Critical: '{FILE_NAME}' not found in the current directory.")
+try:
+    with open("offers.description.html", "r", encoding="utf-8") as f:
+        SIMPLE_DESC = f.read()
+except FileNotFoundError:
+    logging.error("CRITICAL ERROR: 'offers.description.html' not found. Please create it and restart.")
     sys.exit(1)
 
-with open(FILE_NAME, "r", encoding="utf-8") as file:
-    for line_number, line in enumerate(file, 1):
-        line = line.strip()
-        
-        if not line:
-            continue
-            
-        parts = line.split("|")
-        
-        # We expect at least Title | Price | Category
-        if len(parts) >= 3:
-            category_str = parts[-1].strip()     # Absolute last item
-            price_str = parts[-2].strip()        # Second to last item
-            title = "|".join(parts[:-2]).strip() # Everything else becomes the title
-            
-            # 1. Parse & Validate Price (Supports decimals)
-            try:
-                price = round(float(price_str), 2)
-                
-                if price < 5.00:
-                    logging.error(f"CRITICAL ERROR on Line {line_number}: Price is ${price:.2f}. PlayerAuctions requires a minimum of $5.00.")
-                    logging.error("Please fix your offers.txt file and restart the script.")
-                    sys.exit(1)
-            except ValueError:
-                logging.error(f"CRITICAL ERROR on Line {line_number}: '{price_str}' is not a valid number for the price.")
-                logging.error("Please fix your offers.txt file and restart the script.")
+# --- HELPER: Parse a raw line from a text file into an offer dict ---
+def parse_offer_line(raw_line: str, line_number: int, source_file: str) -> dict:
+    """Parses a pipe-separated offer line and returns a validated offer dict.
+    Raises SystemExit on any validation error."""
+    parts = raw_line.split("|")
+
+    if len(parts) >= 3:
+        category_str = parts[-1].strip()
+        price_str = parts[-2].strip()
+        title = "|".join(parts[:-2]).strip()
+
+        # 1. Parse & Validate Price (Supports decimals)
+        try:
+            price = round(float(price_str), 2)
+            if price < 5.00:
+                logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Price is ${price:.2f}. PlayerAuctions requires a minimum of $5.00.")
+                logging.error(f"Please fix your {source_file} file and restart the script.")
                 sys.exit(1)
-                
-            # 2. Validate Category ID
-            if category_str not in CATEGORY_IDS:
-                logging.error(f"CRITICAL ERROR on Line {line_number}: Unknown category '{category_str}'.")
-                logging.error(f"Valid categories are: {', '.join(CATEGORY_IDS.keys())}")
-                logging.error("Please fix your offers.txt file and restart the script.")
-                sys.exit(1)
-            
-            parent_item_id = CATEGORY_IDS[category_str]
-                
-        else:
-            # Reject if the line does not have both a price and a category
-            logging.error(f"CRITICAL ERROR on Line {line_number}: Missing price or category separator ('|').")
-            logging.error("Format must be: Title | Price | Category")
-            logging.error("Please fix your offers.txt file and restart the script.")
+        except ValueError:
+            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: '{price_str}' is not a valid number for the price.")
+            logging.error(f"Please fix your {source_file} file and restart the script.")
             sys.exit(1)
-            
-        offer = {
-            "offerId": None,
-            "gameId": 7464,
-            "title": title,
-            "offerDesc": SIMPLE_DESC,
-            "offerDuration": 30,
-            "agreeCheck": True,
-            "price": price, 
-            "totalUnit": 1,
-            "parentItemId": parent_item_id, 
-            "itemId": "",
-            "actionType": ""
-        }
+
+        # 2. Validate Category ID
+        if category_str not in CATEGORY_IDS:
+            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Unknown category '{category_str}'.")
+            logging.error(f"Valid categories are: {', '.join(CATEGORY_IDS.keys())}")
+            logging.error(f"Please fix your {source_file} file and restart the script.")
+            sys.exit(1)
+
+        parent_item_id = CATEGORY_IDS[category_str]
+    else:
+        logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Missing price or category separator ('|').")
+        logging.error("Format must be: Title | Price | Category")
+        logging.error(f"Please fix your {source_file} file and restart the script.")
+        sys.exit(1)
+
+    return {
+        "offerId": None,
+        "gameId": 7464,
+        "title": title,
+        "offerDesc": SIMPLE_DESC,
+        "offerDuration": 30,
+        "agreeCheck": True,
+        "price": price,
+        "totalUnit": 1,
+        "parentItemId": parent_item_id,
+        "itemId": "",
+        "actionType": "",
+        "_raw_line": raw_line  # Internal field — used to remove the line from temp file after success
+    }
+
+
+# --- HELPER: Remove a successfully uploaded offer from the temp file ---
+def remove_from_temp_file(raw_line: str):
+    """Deletes the first matching line from TEMP_FILE. Called after every successful upload."""
+    try:
+        with open(TEMP_FILE, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+
+        # Remove first exact match (raw_line was stored without trailing newline)
+        updated = []
+        removed = False
+        for line in lines:
+            if not removed and line.rstrip("\n\r") == raw_line:
+                removed = True  # Skip (delete) this one entry
+            else:
+                updated.append(line)
+
+        if not removed:
+            logging.warning(f"Could not find offer line in '{TEMP_FILE}' for removal — it may have already been removed.")
+            return
+
+        if updated:
+            with open(TEMP_FILE, "w", encoding="utf-8") as f:
+                f.writelines(updated)
+        else:
+            # All offers done — clean up the temp file
+            os.remove(TEMP_FILE)
+            logging.info(f"All offers uploaded. Temp file '{TEMP_FILE}' removed.")
+
+    except Exception as e:
+        logging.error(f"Failed to update '{TEMP_FILE}': {type(e).__name__} - {str(e)}")
+
+
+# --- READ OFFERS FROM FILE (resume from temp or start fresh) ---
+OFFERS = []
+
+if os.path.exists(TEMP_FILE):
+    # Resume from a previous interrupted session
+    logging.info(f"Found existing '{TEMP_FILE}'. Resuming from previous session...")
+    source_file = TEMP_FILE
+    resume_mode = True
+else:
+    # Fresh start — validate offers.txt and copy it shuffled into the temp file
+    if not os.path.exists(FILE_NAME):
+        logging.error(f"Critical: '{FILE_NAME}' not found in the current directory.")
+        sys.exit(1)
+    source_file = FILE_NAME
+    resume_mode = False
+
+with open(source_file, "r", encoding="utf-8") as file:
+    for line_number, line in enumerate(file, 1):
+        raw_line = line.strip()
+        if not raw_line:
+            continue
+        offer = parse_offer_line(raw_line, line_number, source_file)
         OFFERS.append(offer)
 
-random.shuffle(OFFERS)
-logging.info(f"Loaded {len(OFFERS)} offers from '{FILE_NAME}' in randomized order.")
-
-async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
-    title_short = offer.get('title')[:15]
+if not resume_mode:
+    # Shuffle first, then write the shuffled order to the temp file
+    random.shuffle(OFFERS)
+    logging.info(f"Loaded {len(OFFERS)} offers from '{FILE_NAME}' in randomized order.")
     try:
-        response = await client.post(ENDPOINT, headers=headers, json=offer)
+        with open(TEMP_FILE, "w", encoding="utf-8") as f:
+            for offer in OFFERS:
+                f.write(offer["_raw_line"] + "\n")
+        logging.info(f"Shuffled queue saved to '{TEMP_FILE}'. Progress will be tracked here.")
+    except Exception as e:
+        logging.error(f"Failed to create temp file '{TEMP_FILE}': {type(e).__name__} - {str(e)}")
+        sys.exit(1)
+else:
+    logging.info(f"Resuming with {len(OFFERS)} remaining offers from '{TEMP_FILE}'.")
+
+async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict) -> bool:
+    """Posts a single offer. Returns True on success (accepted by server), False otherwise."""
+    title_short = offer.get('title')[:15]
+    # Strip internal tracking field before sending to the API
+    payload = {k: v for k, v in offer.items() if k != "_raw_line"}
+    try:
+        response = await client.post(ENDPOINT, headers=headers, json=payload)
         response.raise_for_status()
         
         resp_data = response.json()
@@ -272,21 +181,24 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
         # --- AUTO-HALT LOGIC FOR PA RATE LIMITS ---
         if resp_data.get("message") == "Request too many times.":
             logging.error("CRITICAL: Macro Rate Limit (Hourly/Daily) reached!")
+            logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Re-run the script tomorrow to resume.")
             logging.error("The server is blocking further actions. Aborting script to protect account.")
             sys.exit(1)
         
         if resp_data.get("isSuccess"):
             logging.info(f"Success: {title_short}... | Offer ID: {resp_data.get('data', {}).get('offerId')} | Price: ${offer.get('price'):.2f}")
+            return True
         else:
             logging.warning(f"Rejected: {title_short}... | Message: {resp_data.get('message')}")
-        return resp_data
+            return False
         
     except httpx.HTTPStatusError as e:
-        # --- NEW 401 AUTO-HALT FOR EXPIRED SESSIONS ---
+        # --- 401 AUTO-HALT FOR EXPIRED SESSIONS ---
         if e.response.status_code == 401:
             logging.error(f"CRITICAL: 401 Unauthorized on '{title_short}...'.")
             logging.error("Your API session cookie has expired or rotated.")
-            logging.error("Grab a fresh cookie string from your browser's Network tab and restart.")
+            logging.error(f"Raw API response: {e.response.text}")
+            logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Grab a fresh cookie and re-run the script to resume.")
             sys.exit(1)
             
         logging.error(f"HTTP Error for '{title_short}...': {e.response.status_code} - {e.response.text}")
@@ -295,6 +207,7 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict):
         logging.error(f"Network Error for '{title_short}...': {type(e).__name__} while requesting {e.request.url}")
     except Exception as e:
         logging.error(f"Unexpected Failure for '{title_short}...': {type(e).__name__} - {str(e)}")
+    return False
 
 async def main():
     print("--- PlayerAuctions Bulk Offers Production Script ---")
@@ -330,12 +243,17 @@ async def main():
         "Cookie": live_cookie
     }
 
-    logging.info(f"Starting bulk creation for {len(OFFERS)} offers found in '{FILE_NAME}'...")
+    source_label = TEMP_FILE if resume_mode else FILE_NAME
+    logging.info(f"Starting bulk creation for {len(OFFERS)} offers from '{source_label}'...")
     
     # 30-second timeout ensures the initial TLS handshake has plenty of time
     async with httpx.AsyncClient(timeout=30.0) as client:
         for index, offer in enumerate(OFFERS):
-            await post_offer(client, headers, offer)
+            success = await post_offer(client, headers, offer)
+
+            if success:
+                # Remove this offer from the temp file so it won't be retried on resume
+                remove_from_temp_file(offer["_raw_line"])
             
             if index < len(OFFERS) - 1:
                 logging.info(f"Enforcing 6-second rate-limit buffer... ({index + 1}/{len(OFFERS)} completed)")
