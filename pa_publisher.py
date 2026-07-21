@@ -216,6 +216,17 @@ async def main():
         logging.error(f"No valid offers found in '{FILE_NAME}'. Exiting.")
         return
     
+    pa_username = input("Enter your PlayerAuctions username: ").strip()
+    if not pa_username:
+        logging.error("Username cannot be empty. Exiting.")
+        return
+        
+    for offer in OFFERS:
+        offer["offerDesc"] = offer["offerDesc"].replace(
+            "{STORE_URL_PLACEHOLDER}",
+            f"https://www.playerauctions.com/store/{pa_username}/"
+        )
+    
     live_cookie = COOKIE.strip()
     if live_cookie:
         logging.info("Using cookie string configured in script code.")
