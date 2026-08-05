@@ -27,6 +27,8 @@ ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
 COOKIE = "" 
 FILE_NAME = "offers.txt"
 TEMP_FILE = "offers_remaining.txt"
+# Number of units to list for each offer (e.g. 100 means 100 units per offer slot)
+TOTAL_UNIT = 100
 
 # Reference IDs for different service categories
 CATEGORY_IDS = {
@@ -93,7 +95,7 @@ def parse_offer_line(raw_line: str, line_number: int, source_file: str) -> dict:
         "offerDuration": 30,
         "agreeCheck": True,
         "price": price,
-        "totalUnit": 1,
+        "totalUnit": TOTAL_UNIT,
         "parentItemId": parent_item_id,
         "itemId": "",
         "actionType": "",
