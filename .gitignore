@@ -223,3 +223,6 @@ __marimo__/
 offers.txt
 offers_remaining.txt
 offers_backup.txt
+
+# Config File
+pa_config.json

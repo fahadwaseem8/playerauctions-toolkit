@@ -7,6 +7,7 @@ import sys
 import os
 import atexit
 import re
+import json
 
 def _pause_on_exit():
     input("\nPress Enter to exit...")
@@ -284,8 +285,21 @@ async def main():
         return
     
     pa_username = USERNAME.strip()
+    live_cookie = COOKIE.strip()
+    
+    if os.path.exists("pa_config.json"):
+        try:
+            with open("pa_config.json", "r", encoding="utf-8") as f:
+                config_data = json.load(f)
+                if not pa_username:
+                    pa_username = config_data.get("username", "").strip()
+                if not live_cookie:
+                    live_cookie = config_data.get("cookie", "").strip()
+        except Exception as e:
+            logging.warning(f"Could not load config file: {e}")
+
     if pa_username:
-        logging.info("Using username configured in script code.")
+        logging.info("Using configured username.")
     else:
         pa_username = input("Enter your PlayerAuctions username: ").strip()
         
@@ -299,9 +313,8 @@ async def main():
             f"https://www.playerauctions.com/store/{pa_username}/"
         )
     
-    live_cookie = COOKIE.strip()
     if live_cookie:
-        logging.info("Using cookie string configured in script code.")
+        logging.info("Using configured cookie string.")
     else:
         live_cookie = input("Paste your complete cookie string and press Enter: ").strip()
     
