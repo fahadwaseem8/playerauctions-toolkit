@@ -293,6 +293,8 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
             logging.error("Your API session cookie has expired and could not be refreshed.")
             logging.error(f"Raw API response: {e.response.text}")
             logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Grab a fresh cookie and re-run the script to resume.")
+            save_config(cookie="")
+            logging.info("Cleared the expired cookie from pa_config.json.")
             sys.exit(1)
             
         logging.error(f"HTTP Error for '{title_short}...': {e.response.status_code} - {e.response.text}")
