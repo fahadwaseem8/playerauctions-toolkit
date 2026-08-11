@@ -28,7 +28,7 @@ An asynchronous uploader that reads `offers.txt` and pushes the listings directl
 
 * **Asynchronous Execution:** Submits multiple requests efficiently using non-blocking I/O (`httpx` & `asyncio`).
 * **Rich HTML Descriptions:** Automatically injects a highly formatted, CSS-styled HTML description template into every offer for a premium storefront appearance.
-* **Rate-Limit Compliance:** Implements a strict 6-second delay between successful requests to prevent triggering the server's automated spam filters.
+* **Rate-Limit Compliance:** Implements a strict 5-second delay between successful requests to prevent triggering the server's automated spam filters.
 * **Strict Validation:** Pre-checks all offer prices (minimum $5.00) and category names before sending API requests to prevent malformed data from reaching the server.
 * **Session Protection:** Automatically halts execution if the PlayerAuctions session cookie expires (401 Unauthorized) or if account-level macro rate limits are hit.
 
@@ -38,7 +38,7 @@ Through empirical testing, the PlayerAuctions endpoint enforces a fixed window r
 
 * **The Floor:** 1 request every 5 seconds.
 * **Behavior:** Failed requests do not reset the server's internal cooldown timer. If a request is rejected with `Operated too frequent, please try again later`, the server measures the next window from the last successful request timestamp.
-* **Production Delay:** Set to **6 seconds** to accommodate network jitter and ensure continuous operation.
+* **Production Delay:** Set to **5 seconds** to accommodate network jitter and ensure continuous operation.
 
 ---
 

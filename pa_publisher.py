@@ -203,7 +203,7 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict) -> b
         # --- AUTO-HALT LOGIC FOR PA RATE LIMITS ---
         if resp_data.get("message") == "Request too many times.":
             logging.error("CRITICAL: Macro Rate Limit (Hourly/Daily) reached!")
-            logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Re-run the script tomorrow to resume.")
+            logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Re-run the script after an hour to resume.")
             logging.error("The server is blocking further actions. Aborting script to protect account.")
             sys.exit(1)
         
@@ -294,8 +294,8 @@ async def main():
                 remove_from_temp_file(offer["_raw_line"])
             
             if index < len(OFFERS) - 1:
-                logging.info(f"Enforcing 6-second rate-limit buffer... ({index + 1}/{len(OFFERS)} completed)")
-                await asyncio.sleep(6)
+                logging.info(f"Enforcing 5-second rate-limit buffer... ({index + 1}/{len(OFFERS)} completed)")
+                await asyncio.sleep(5)
             
     logging.info("Bulk submission completed successfully.")
 
