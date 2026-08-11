@@ -6,6 +6,7 @@ import random
 import sys
 import os
 import atexit
+import re
 
 def _pause_on_exit():
     input("\nPress Enter to exit...")
@@ -189,7 +190,45 @@ if not resume_mode:
 else:
     logging.info(f"Resuming with {len(OFFERS)} remaining offers from '{TEMP_FILE}'.")
 
-async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict) -> bool:
+async def refresh_token(client: httpx.AsyncClient, headers: dict) -> bool:
+    """Attempt to refresh the authentication tokens."""
+    refresh_url = "https://account-api.playerauctions.com/api/SignIn/RefreshToken"
+    refresh_headers = headers.copy()
+    refresh_headers["Host"] = "account-api.playerauctions.com"
+    refresh_headers["Origin"] = "https://www.playerauctions.com"
+    
+    try:
+        logging.info("Attempting to refresh session token...")
+        response = await client.post(refresh_url, headers=refresh_headers)
+        response.raise_for_status()
+        resp_data = response.json()
+        
+        if resp_data.get("isSuccess") and "data" in resp_data:
+            new_access = resp_data["data"].get("accessToken")
+            new_refresh = resp_data["data"].get("refreshToken")
+            
+            if new_access and new_refresh:
+                # Update headers in place
+                cookie_str = headers.get("Cookie", "")
+                
+                # Replace tokens in cookie string
+                cookie_str = re.sub(r"(Production_access_token=)[^;]*", rf"\g<1>{new_access}", cookie_str)
+                cookie_str = re.sub(r"(Production_refresh_token=)[^;]*", rf"\g<1>{new_refresh}", cookie_str)
+                
+                headers["Cookie"] = cookie_str
+                logging.info("Session token successfully refreshed.")
+                return True
+            else:
+                logging.error("Refresh API succeeded but tokens were missing from response.")
+        else:
+            logging.error(f"Refresh API failed. Response: {resp_data}")
+            
+    except Exception as e:
+        logging.error(f"Failed to refresh token: {type(e).__name__} - {str(e)}")
+        
+    return False
+
+async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retry_on_401: bool = True) -> bool:
     """Posts a single offer. Returns True on success (accepted by server), False otherwise."""
     title_short = offer.get('title')[:15]
     # Strip internal tracking field before sending to the API
@@ -217,8 +256,14 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict) -> b
     except httpx.HTTPStatusError as e:
         # --- 401 AUTO-HALT FOR EXPIRED SESSIONS ---
         if e.response.status_code == 401:
+            if retry_on_401:
+                logging.warning(f"401 Unauthorized for '{title_short}...'. Attempting to refresh token...")
+                if await refresh_token(client, headers):
+                    # Retry the offer once
+                    return await post_offer(client, headers, offer, retry_on_401=False)
+                    
             logging.error(f"CRITICAL: 401 Unauthorized on '{title_short}...'.")
-            logging.error("Your API session cookie has expired or rotated.")
+            logging.error("Your API session cookie has expired and could not be refreshed.")
             logging.error(f"Raw API response: {e.response.text}")
             logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Grab a fresh cookie and re-run the script to resume.")
             sys.exit(1)
