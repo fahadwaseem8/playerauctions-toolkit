@@ -61,6 +61,20 @@ def parse_offer_line(raw_line: str, line_number: int, source_file: str) -> dict:
         category_str = parts[-1].strip()
         price_str = parts[-2].strip()
         title = "|".join(parts[:-2]).strip()
+        
+        # 0. Validate Title Format
+        # PlayerAuctions titles reject non-ASCII characters (like en-dashes '–') and some symbols like '+'
+        if not title.isascii():
+            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Title format error.")
+            logging.error(f"Title contains non-ASCII characters (e.g., special dashes '–', smart quotes, emojis): '{title}'")
+            logging.error("Please replace them with standard keyboard characters (like regular hyphens '-') and restart.")
+            sys.exit(1)
+            
+        if '+' in title:
+            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Title format error.")
+            logging.error(f"Title contains the restricted '+' symbol: '{title}'")
+            logging.error("Please spell out 'Plus' or use '&' or 'and' instead, then restart.")
+            sys.exit(1)
 
         # 1. Parse & Validate Price (Supports decimals)
         try:
