@@ -315,9 +315,14 @@ async def main():
     pa_username = USERNAME.strip()
     live_cookie = COOKIE.strip()
     
-    if os.path.exists("pa_config.json"):
+    config_file = "pa_config.json"
+    if not os.path.exists(config_file):
+        save_config()
+        logging.info(f"Created default '{config_file}'.")
+        
+    if os.path.exists(config_file):
         try:
-            with open("pa_config.json", "r", encoding="utf-8") as f:
+            with open(config_file, "r", encoding="utf-8") as f:
                 config_data = json.load(f)
                 if not pa_username:
                     pa_username = config_data.get("username", "").strip()
