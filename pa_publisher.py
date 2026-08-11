@@ -23,7 +23,8 @@ logging.basicConfig(
 
 # --- SCRIPT CONFIGURATION ---
 ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
-# You can hardcode your cookie here, or leave it blank to be prompted in the terminal
+# You can hardcode your username/cookie here, or leave them blank to be prompted in the terminal
+USERNAME = ""
 COOKIE = "" 
 FILE_NAME = "offers.txt"
 TEMP_FILE = "offers_remaining.txt"
@@ -223,7 +224,12 @@ async def main():
         logging.error(f"No valid offers found in '{FILE_NAME}'. Exiting.")
         return
     
-    pa_username = input("Enter your PlayerAuctions username: ").strip()
+    pa_username = USERNAME.strip()
+    if pa_username:
+        logging.info("Using username configured in script code.")
+    else:
+        pa_username = input("Enter your PlayerAuctions username: ").strip()
+        
     if not pa_username:
         logging.error("Username cannot be empty. Exiting.")
         return
