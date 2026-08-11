@@ -30,7 +30,7 @@ An asynchronous uploader that reads `offers.txt` and pushes the listings directl
 * **Rich HTML Descriptions:** Automatically injects a highly formatted, CSS-styled HTML description template into every offer for a premium storefront appearance.
 * **Rate-Limit Compliance:** Implements a strict 5-second delay between successful requests to prevent triggering the server's automated spam filters.
 * **Strict Validation:** Pre-checks all offer prices (minimum $5.00) and category names before sending API requests to prevent malformed data from reaching the server.
-* **Session Protection:** Automatically halts execution if the PlayerAuctions session cookie expires (401 Unauthorized) or if account-level macro rate limits are hit.
+* **Session Management & Protection:** Features an automatic token refresh system. If the session expires (401 Unauthorized), the script attempts to refresh the cookie in the background and seamlessly continues. If the refresh fails or account-level macro rate limits are hit, execution safely halts.
 
 ### Rate Limiting Insights
 
@@ -39,6 +39,16 @@ Through empirical testing, the PlayerAuctions endpoint enforces a fixed window r
 * **The Floor:** 1 request every 5 seconds.
 * **Behavior:** Failed requests do not reset the server's internal cooldown timer. If a request is rejected with `Operated too frequent, please try again later`, the server measures the next window from the last successful request timestamp.
 * **Production Delay:** Set to **5 seconds** to accommodate network jitter and ensure continuous operation.
+
+---
+
+## Configuration: The `pa_config.json` File
+
+The publisher script uses a `pa_config.json` file to securely store your PlayerAuctions `username` and `cookie`.
+* **Auto-Saving:** You don't need to manually create this file. On your first run, the script will prompt you for your credentials in the terminal and automatically generate or update `pa_config.json`.
+* **Auto-Updating:** When the script successfully refreshes an expired session token, it immediately saves the new cookie string to this file.
+* **Auto-Clearing:** If a token refresh fails and the session is truly dead, the script automatically clears the expired cookie from the file, ensuring it will smoothly prompt you for a fresh one on your next run.
+* **Ignored in Git:** The `.gitignore` is configured to ignore `pa_config.json`, keeping your session tokens safe from version control.
 
 ---
 
@@ -141,4 +151,4 @@ python pa_publisher.py
 
 5. Paste the cookie string when prompted in the terminal.
 
-**Note regarding session tokens:** Session cookies typically expire or rotate after 10 to 15 minutes. If you are processing large batches (100+ offers), the script will automatically pause and exit with a `401 Unauthorized` error when the session expires. You must acquire a fresh cookie from the browser network tab to resume the upload process.
+**Note regarding session tokens:** Session cookies typically expire or rotate after 10 to 15 minutes. The script now handles this for you using an automated token refresh mechanism! If the session expires while processing large batches, the script automatically attempts to fetch a fresh cookie via the PlayerAuctions API, saves it to `pa_config.json`, and seamlessly resumes the upload process. If the refresh completely fails (e.g., if the refresh token itself is dead), it will wipe the expired cookie from the config and safely halt, prompting you to grab a fresh cookie from your browser on the next run.
