@@ -13,6 +13,28 @@ def _pause_on_exit():
     input("\nPress Enter to exit...")
 atexit.register(_pause_on_exit)
 
+def save_config(username=None, cookie=None):
+    """Updates the config file with the provided username or cookie."""
+    config_file = "pa_config.json"
+    data = {"username": "", "cookie": ""}
+    if os.path.exists(config_file):
+        try:
+            with open(config_file, "r", encoding="utf-8") as f:
+                data.update(json.load(f))
+        except Exception:
+            pass # ignore parse errors, we will overwrite it
+            
+    if username is not None:
+        data["username"] = username
+    if cookie is not None:
+        data["cookie"] = cookie
+        
+    try:
+        with open(config_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4)
+    except Exception as e:
+        logging.error(f"Failed to save config: {e}")
+
 # --- LOGGING CONFIGURATION ---
 logging.basicConfig(
     level=logging.INFO,
@@ -217,7 +239,11 @@ async def refresh_token(client: httpx.AsyncClient, headers: dict) -> bool:
                 cookie_str = re.sub(r"(Production_refresh_token=)[^;]*", rf"\g<1>{new_refresh}", cookie_str)
                 
                 headers["Cookie"] = cookie_str
-                logging.info("Session token successfully refreshed.")
+                
+                # Save the new cookie string to config
+                save_config(cookie=cookie_str)
+                
+                logging.info("Session token successfully refreshed and saved to config.")
                 return True
             else:
                 logging.error("Refresh API succeeded but tokens were missing from response.")
@@ -298,10 +324,14 @@ async def main():
         except Exception as e:
             logging.warning(f"Could not load config file: {e}")
 
+    username_changed = False
+    cookie_changed = False
+
     if pa_username:
         logging.info("Using configured username.")
     else:
         pa_username = input("Enter your PlayerAuctions username: ").strip()
+        username_changed = True
         
     if not pa_username:
         logging.error("Username cannot be empty. Exiting.")
@@ -317,10 +347,18 @@ async def main():
         logging.info("Using configured cookie string.")
     else:
         live_cookie = input("Paste your complete cookie string and press Enter: ").strip()
+        cookie_changed = True
     
     if not live_cookie:
         logging.error("Cookie string cannot be empty. Exiting.")
         return
+
+    if username_changed or cookie_changed:
+        save_config(
+            username=pa_username if username_changed else None,
+            cookie=live_cookie if cookie_changed else None
+        )
+        logging.info("Saved new credentials to pa_config.json.")
 
     headers = {
         "Host": "offer-api.playerauctions.com",
