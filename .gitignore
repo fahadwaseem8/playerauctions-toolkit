@@ -221,6 +221,5 @@ __marimo__/
 
 # Offers Text File
 offers.txt
-
-# Temp resume file (generated at runtime by pa_publisher.py)
 offers_remaining.txt
+offers_backup.txt
