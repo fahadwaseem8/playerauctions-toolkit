@@ -2,7 +2,9 @@
 
 A private Python automation suite designed to scrape competitor storefronts and bulk-publish Pokémon GO powerleveling offers on PlayerAuctions.
 
-This suite consists of two core scripts: a Store Scraper (`pa_scraper.py`) to extract market data and a Bulk Publisher (`pa_publisher.py`) to asynchronously upload listings.
+This suite currently has two scripts: a Store Scraper (`pa_scraper.py`) to extract market data and a cookie-based Bulk Publisher (`pa_cookie_publisher.py`) to upload listings. A separate `pa_api_publisher.py` is planned for later.
+
+The scripts stay in the project root. The offer input and example are in `data/`, the description template is in `assets/`, and local logs, credentials, and resume state are in the Git-ignored `runtime/` folder. The cookie publisher resumes from `runtime/cookie/offers_remaining.txt` when that file exists; otherwise it starts from `data/offers.txt`.
 
 ---
 
@@ -16,13 +18,13 @@ A specialized web scraper that bypasses Cloudflare's bot protection to clone a t
 * **Smart Parsing:** Uses `BeautifulSoup` to extract deeply nested titles, categories, and prices directly from the Document Object Model (DOM).
 * **Auto-Pagination:** Automatically detects and navigates through all pages of a seller's store until the inventory is exhausted.
 * **Category Normalization:** Automatically maps a competitor's category strings to the strict format required by the publisher script.
-* **Seamless Export:** Completely overwrites and formats the local `offers.txt` file so it is immediately ready for the publisher script.
+* **Seamless Export:** Completely overwrites and formats `data/offers.txt` so it is immediately ready for the publisher script.
 
 ---
 
-## Tool 2: The Bulk Publisher (`pa_publisher.py`)
+## Tool 2: The Cookie Publisher (`pa_cookie_publisher.py`)
 
-An asynchronous uploader that reads `offers.txt` and pushes the listings directly to your PlayerAuctions store.
+An asynchronous uploader that reads `data/offers.txt` and pushes the listings directly to your PlayerAuctions store.
 
 ### Core Functionality
 
@@ -42,17 +44,17 @@ Through empirical testing, the PlayerAuctions endpoint enforces a fixed window r
 
 ---
 
-## Configuration: The `pa_config.json` File
+## Configuration: The `runtime/cookie/config.json` File
 
-The publisher script uses a `pa_config.json` file to securely store your PlayerAuctions `username` and `cookie`.
-* **Auto-Saving:** You don't need to manually create this file. On your first run, the script will prompt you for your credentials in the terminal and automatically generate or update `pa_config.json`.
+The cookie publisher uses `runtime/cookie/config.json` to store your PlayerAuctions `username` and `cookie` locally.
+* **Auto-Saving:** You don't need to manually create this file. On your first run, the script will prompt you for your credentials in the terminal and automatically generate or update it.
 * **Auto-Updating:** When the script successfully refreshes an expired session token, it immediately saves the new cookie string to this file.
 * **Auto-Clearing:** If a token refresh fails and the session is truly dead, the script automatically clears the expired cookie from the file, ensuring it will smoothly prompt you for a fresh one on your next run.
-* **Ignored in Git:** The `.gitignore` is configured to ignore `pa_config.json`, keeping your session tokens safe from version control.
+* **Ignored in Git:** The `.gitignore` ignores `runtime/`, keeping your session tokens, resume state, and logs out of version control.
 
 ---
 
-## Configuration: The `offers.txt` File
+## Configuration: The `data/offers.txt` File
 
 While the scraper generates this file automatically, you can also create or edit it manually. Every single offer must be placed on its own line using a strict, pipe-separated (`|`) format.
 
@@ -78,7 +80,7 @@ You must type these exactly as written (case-sensitive) at the end of your line:
 * `Stardust Farming`
 * `Custom Offer`
 
-### Example `offers.txt` Setup
+### Example `data/offers.txt` Setup
 
 ```text
 10 Million XP Grind | 6,500 Catches | 2-4x Random Shinies | 12 | Levelling
@@ -135,7 +137,7 @@ python pa_scraper.py
 
 
 2. Enter the target username (e.g., `gamingtrade`) when prompted.
-3. The script will navigate the target store and generate a populated `offers.txt` file.
+3. The script will navigate the target store and generate a populated `data/offers.txt` file.
 
 ### Step 2: Publish Offers
 
@@ -144,11 +146,11 @@ python pa_scraper.py
 3. Copy the entire raw `Cookie` string from the Request Headers.
 4. Run the publisher script:
 ```bash
-python pa_publisher.py
+python pa_cookie_publisher.py
 
 ```
 
 
 5. Paste the cookie string when prompted in the terminal.
 
-**Note regarding session tokens:** Session cookies typically expire or rotate after 10 to 15 minutes. The script now handles this for you using an automated token refresh mechanism! If the session expires while processing large batches, the script automatically attempts to fetch a fresh cookie via the PlayerAuctions API, saves it to `pa_config.json`, and seamlessly resumes the upload process. If the refresh completely fails (e.g., if the refresh token itself is dead), it will wipe the expired cookie from the config and safely halt, prompting you to grab a fresh cookie from your browser on the next run.
+**Note regarding session tokens:** Session cookies typically expire or rotate after 10 to 15 minutes. The script now handles this for you using an automated token refresh mechanism! If the session expires while processing large batches, the script automatically attempts to fetch a fresh cookie via the PlayerAuctions API, saves it to `runtime/cookie/config.json`, and seamlessly resumes the upload process. If the refresh completely fails (e.g., if the refresh token itself is dead), it will wipe the expired cookie from the config and safely halt, prompting you to grab a fresh cookie from your browser on the next run.

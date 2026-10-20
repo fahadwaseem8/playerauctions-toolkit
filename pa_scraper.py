@@ -3,18 +3,25 @@ from curl_cffi import requests
 from bs4 import BeautifulSoup
 import logging
 import sys
+from pathlib import Path
+
+ROOT_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+DATA_DIR = ROOT_DIR / "data"
+RUNTIME_DIR = ROOT_DIR / "runtime"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
 
 # --- LOGGING CONFIGURATION ---
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler("scraper.log", encoding="utf-8"), 
+        logging.FileHandler(RUNTIME_DIR / "scraper.log", encoding="utf-8"),
         logging.StreamHandler()             
     ]
 )
 
-OUTPUT_FILE = "offers.txt"
+OUTPUT_FILE = DATA_DIR / "offers.txt"
 
 # Normalization map to match your publisher script's exact CATEGORY_IDS keys
 CATEGORY_MAP = {

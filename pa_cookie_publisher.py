@@ -8,6 +8,15 @@ import os
 import atexit
 import re
 import json
+from pathlib import Path
+
+ROOT_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", ROOT_DIR))
+DATA_DIR = ROOT_DIR / "data"
+COOKIE_RUNTIME_DIR = ROOT_DIR / "runtime" / "cookie"
+CONFIG_FILE = COOKIE_RUNTIME_DIR / "config.json"
+DESCRIPTION_FILE = RESOURCE_DIR / "assets" / "offers.description.html"
+COOKIE_RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
 
 def _pause_on_exit():
     input("\nPress Enter to exit...")
@@ -15,7 +24,7 @@ atexit.register(_pause_on_exit)
 
 def save_config(username=None, cookie=None):
     """Updates the config file with the provided username or cookie."""
-    config_file = "pa_config.json"
+    config_file = CONFIG_FILE
     data = {"username": "", "cookie": ""}
     if os.path.exists(config_file):
         try:
@@ -40,7 +49,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler("offers.log"), 
+        logging.FileHandler(COOKIE_RUNTIME_DIR / "publisher.log", encoding="utf-8"), 
         logging.StreamHandler()             
     ]
 )
@@ -50,8 +59,8 @@ ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
 # You can hardcode your username/cookie here, or leave them blank to be prompted in the terminal
 USERNAME = ""
 COOKIE = "" 
-FILE_NAME = "offers.txt"
-TEMP_FILE = "offers_remaining.txt"
+FILE_NAME = DATA_DIR / "offers.txt"
+TEMP_FILE = COOKIE_RUNTIME_DIR / "offers_remaining.txt"
 # Number of units to list for each offer (e.g. 100 means 100 units per offer slot)
 TOTAL_UNIT = 100
 
@@ -69,10 +78,10 @@ CATEGORY_IDS = {
 }
 
 try:
-    with open("offers.description.html", "r", encoding="utf-8") as f:
+    with open(DESCRIPTION_FILE, "r", encoding="utf-8") as f:
         SIMPLE_DESC = f.read()
 except FileNotFoundError:
-    logging.error("CRITICAL ERROR: 'offers.description.html' not found. Please create it and restart.")
+    logging.error(f"CRITICAL ERROR: '{DESCRIPTION_FILE}' not found. Please create it and restart.")
     sys.exit(1)
 
 # --- HELPER: Parse a raw line from a text file into an offer dict ---
@@ -185,7 +194,7 @@ if os.path.exists(TEMP_FILE):
 else:
     # Fresh start — validate offers.txt and copy it shuffled into the temp file
     if not os.path.exists(FILE_NAME):
-        logging.error(f"Critical: '{FILE_NAME}' not found in the current directory.")
+        logging.error(f"Critical: '{FILE_NAME}' not found.")
         sys.exit(1)
     source_file = FILE_NAME
     resume_mode = False
@@ -294,7 +303,7 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
             logging.error(f"Raw API response: {e.response.text}")
             logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Grab a fresh cookie and re-run the script to resume.")
             save_config(cookie="")
-            logging.info("Cleared the expired cookie from pa_config.json.")
+            logging.info(f"Cleared the expired cookie from {CONFIG_FILE}.")
             sys.exit(1)
             
         logging.error(f"HTTP Error for '{title_short}...': {e.response.status_code} - {e.response.text}")
@@ -315,7 +324,7 @@ async def main():
     pa_username = USERNAME.strip()
     live_cookie = COOKIE.strip()
     
-    config_file = "pa_config.json"
+    config_file = CONFIG_FILE
     if not os.path.exists(config_file):
         save_config()
         logging.info(f"Created default '{config_file}'.")
@@ -365,7 +374,7 @@ async def main():
             username=pa_username if username_changed else None,
             cookie=live_cookie if cookie_changed else None
         )
-        logging.info("Saved new credentials to pa_config.json.")
+        logging.info(f"Saved new credentials to {CONFIG_FILE}.")
 
     headers = {
         "Host": "offer-api.playerauctions.com",

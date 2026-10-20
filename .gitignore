@@ -219,9 +219,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Offers Text File
-offers.txt
-offers_remaining.txt
-
-# Config File
-pa_config.json
+# Local offer input and runtime state
+/data/offers.txt
+/runtime/

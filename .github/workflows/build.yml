@@ -35,11 +35,11 @@ jobs:
 
     - name: Build executable with PyInstaller
       run: |
-        pyinstaller --onefile --name pa_publisher pa_publisher.py
+        pyinstaller --onefile --name pa_cookie_publisher --add-data "assets/offers.description.html:assets" pa_cookie_publisher.py
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
-        name: pa_publisher-${{ runner.os }}
-        path: dist/pa_publisher*
+        name: pa_cookie_publisher-${{ runner.os }}
+        path: dist/pa_cookie_publisher*
         retention-days: 90
