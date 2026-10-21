@@ -4,7 +4,7 @@ A private Python automation suite designed to scrape competitor storefronts and 
 
 This suite currently has two scripts: a Store Scraper (`pa_scraper.py`) to extract market data and a cookie-based Bulk Publisher (`pa_cookie_publisher.py`) to upload listings. A separate `pa_api_publisher.py` is planned for later.
 
-The scripts stay in the project root. The offer input and example are in `data/`, the description template is in `assets/`, and local logs, credentials, and resume state are in the Git-ignored `runtime/` folder. The cookie publisher resumes from `runtime/cookie/offers_remaining.txt` when that file exists; otherwise it starts from `data/offers.txt`.
+The scripts stay in the project root. The offer input and example are in `data/`, the description template is in `assets/`, and local logs, credentials, and resume state are in the Git-ignored `runtime/` folder. The cookie publisher resumes from `runtime/cookie/offers_remaining.txt` when that file exists; otherwise it starts from `data/offers.txt`. An empty remaining-offers file means the batch is complete; delete it to start a new batch.
 
 ---
 
@@ -33,6 +33,7 @@ An asynchronous uploader that reads `data/offers.txt` and pushes the listings di
 * **Rate-Limit Compliance:** Implements a strict 5-second delay between successful requests to prevent triggering the server's automated spam filters.
 * **Strict Validation:** Pre-checks all offer prices (minimum $5.00) and category names before sending API requests to prevent malformed data from reaching the server.
 * **Session Management & Protection:** Features an automatic token refresh system. If the session expires (401 Unauthorized), the script attempts to refresh the cookie in the background and seamlessly continues. If the refresh fails or account-level macro rate limits are hit, execution safely halts.
+* **Interrupted submissions:** Each offer POST has a 60-second total deadline. If the connection fails, times out, or is interrupted before the result is known, the script leaves `runtime/cookie/pending_submission.txt` and stops. Before restarting, check whether that offer appears in your PlayerAuctions account. If it does and the matching line remains in `runtime/cookie/offers_remaining.txt`, remove one matching line. Then delete `pending_submission.txt` and rerun.
 
 ### Rate Limiting Insights
 

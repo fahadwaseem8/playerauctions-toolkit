@@ -61,6 +61,8 @@ USERNAME = ""
 COOKIE = "" 
 FILE_NAME = DATA_DIR / "offers.txt"
 TEMP_FILE = COOKIE_RUNTIME_DIR / "offers_remaining.txt"
+PENDING_FILE = COOKIE_RUNTIME_DIR / "pending_submission.txt"
+REQUEST_DEADLINE_SECONDS = 60
 # Number of units to list for each offer (e.g. 100 means 100 units per offer slot)
 TOTAL_UNIT = 100
 
@@ -169,18 +171,39 @@ def remove_from_temp_file(raw_line: str):
 
         if not removed:
             logging.warning(f"Could not find offer line in '{TEMP_FILE}' for removal — it may have already been removed.")
-            return
+            return False
 
         if updated:
-            with open(TEMP_FILE, "w", encoding="utf-8") as f:
+            with open(TEMP_FILE.with_suffix(".tmp"), "w", encoding="utf-8") as f:
                 f.writelines(updated)
+            os.replace(TEMP_FILE.with_suffix(".tmp"), TEMP_FILE)
         else:
-            # All offers done — clean up the temp file
-            os.remove(TEMP_FILE)
-            logging.info(f"All offers uploaded. Temp file '{TEMP_FILE}' removed.")
+            # Keep an empty queue so restarting cannot publish the source file again.
+            TEMP_FILE.with_suffix(".tmp").write_text("", encoding="utf-8")
+            os.replace(TEMP_FILE.with_suffix(".tmp"), TEMP_FILE)
+            logging.info(f"All offers uploaded. Empty queue retained at '{TEMP_FILE}'.")
+        return True
 
     except Exception as e:
         logging.error(f"Failed to update '{TEMP_FILE}': {type(e).__name__} - {str(e)}")
+        return False
+
+
+class AmbiguousSubmissionError(Exception):
+    """The request may have reached the server, but its result is unknown."""
+
+
+class SubmissionHalt(Exception):
+    """A definitive response requires stopping the batch."""
+
+
+def mark_pending(raw_line: str):
+    with open(PENDING_FILE, "w", encoding="utf-8") as f:
+        f.write(raw_line + "\n")
+
+
+def clear_pending():
+    PENDING_FILE.unlink(missing_ok=True)
 
 
 # --- READ OFFERS FROM FILE (resume from temp or start fresh) ---
@@ -231,7 +254,10 @@ async def refresh_token(client: httpx.AsyncClient, headers: dict) -> bool:
     
     try:
         logging.info("Attempting to refresh session token...")
-        response = await client.post(refresh_url, headers=refresh_headers)
+        response = await asyncio.wait_for(
+            client.post(refresh_url, headers=refresh_headers),
+            timeout=REQUEST_DEADLINE_SECONDS,
+        )
         response.raise_for_status()
         resp_data = response.json()
         
@@ -270,7 +296,10 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
     # Strip internal tracking field before sending to the API
     payload = {k: v for k, v in offer.items() if k != "_raw_line"}
     try:
-        response = await client.post(ENDPOINT, headers=headers, json=payload)
+        response = await asyncio.wait_for(
+            client.post(ENDPOINT, headers=headers, json=payload),
+            timeout=REQUEST_DEADLINE_SECONDS,
+        )
         response.raise_for_status()
         
         resp_data = response.json()
@@ -280,7 +309,7 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
             logging.error("CRITICAL: Macro Rate Limit (Hourly/Daily) reached!")
             logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Re-run the script after an hour to resume.")
             logging.error("The server is blocking further actions. Aborting script to protect account.")
-            sys.exit(1)
+            raise SubmissionHalt()
         
         if resp_data.get("isSuccess"):
             logging.info(f"Success: {title_short}... | Offer ID: {resp_data.get('data', {}).get('offerId')} | Price: ${offer.get('price'):.2f}")
@@ -304,21 +333,42 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
             logging.error(f"Remaining offers are saved in '{TEMP_FILE}'. Grab a fresh cookie and re-run the script to resume.")
             save_config(cookie="")
             logging.info(f"Cleared the expired cookie from {CONFIG_FILE}.")
-            sys.exit(1)
+            raise SubmissionHalt()
             
+        if e.response.status_code >= 500:
+            raise AmbiguousSubmissionError(
+                f"Server returned HTTP {e.response.status_code} for '{title_short}...'."
+            ) from e
+        if e.response.status_code == 429:
+            logging.error(f"Rate limited for '{title_short}...'. Remaining offers are saved in '{TEMP_FILE}'.")
+            raise SubmissionHalt() from e
         logging.error(f"HTTP Error for '{title_short}...': {e.response.status_code} - {e.response.text}")
+    except asyncio.TimeoutError as e:
+        raise AmbiguousSubmissionError(
+            f"No complete response within {REQUEST_DEADLINE_SECONDS} seconds for '{title_short}...'."
+        ) from e
     except httpx.RequestError as e:
-        # Better logging for network drops/timeouts
-        logging.error(f"Network Error for '{title_short}...': {type(e).__name__} while requesting {e.request.url}")
+        raise AmbiguousSubmissionError(
+            f"Network error ({type(e).__name__}) for '{title_short}...'."
+        ) from e
     except Exception as e:
-        logging.error(f"Unexpected Failure for '{title_short}...': {type(e).__name__} - {str(e)}")
+        if isinstance(e, (AmbiguousSubmissionError, SubmissionHalt)):
+            raise
+        raise AmbiguousSubmissionError(
+            f"Could not confirm the response for '{title_short}...': {type(e).__name__}."
+        ) from e
     return False
 
 async def main():
     print("--- PlayerAuctions Bulk Offers Production Script ---")
-    
+
+    if PENDING_FILE.exists():
+        logging.error(f"An earlier submission has an unknown outcome. See '{PENDING_FILE}'.")
+        logging.error("Check your PlayerAuctions offers. If it was created and its line is still in the remaining-offers file, remove one matching line. Then delete the pending-submission file and rerun.")
+        sys.exit(1)
+
     if not OFFERS:
-        logging.error(f"No valid offers found in '{FILE_NAME}'. Exiting.")
+        logging.info(f"No queued offers in '{TEMP_FILE}'. To start a new batch, delete this empty queue file and rerun.")
         return
     
     pa_username = USERNAME.strip()
@@ -398,18 +448,40 @@ async def main():
     
     # 30-second timeout ensures the initial TLS handshake has plenty of time
     async with httpx.AsyncClient(timeout=30.0) as client:
+        rejected = 0
         for index, offer in enumerate(OFFERS):
-            success = await post_offer(client, headers, offer)
+            mark_pending(offer["_raw_line"])
+            try:
+                success = await post_offer(client, headers, offer)
+            except SubmissionHalt:
+                clear_pending()
+                sys.exit(1)
+            except AmbiguousSubmissionError as e:
+                logging.error(str(e))
+                logging.error(f"Submission outcome is unknown. Check this offer in your account before retrying: '{PENDING_FILE}'.")
+                sys.exit(1)
 
             if success:
                 # Remove this offer from the temp file so it won't be retried on resume
-                remove_from_temp_file(offer["_raw_line"])
+                if not remove_from_temp_file(offer["_raw_line"]):
+                    logging.error(f"Could not save progress. Reconcile '{PENDING_FILE}' before restarting.")
+                    sys.exit(1)
+            else:
+                rejected += 1
+            clear_pending()
             
             if index < len(OFFERS) - 1:
                 logging.info(f"Enforcing 5-second rate-limit buffer... ({index + 1}/{len(OFFERS)} completed)")
                 await asyncio.sleep(5)
             
-    logging.info("Bulk submission completed successfully.")
+    if rejected:
+        logging.warning(f"Submission pass finished with {rejected} rejected offer(s) still in '{TEMP_FILE}'.")
+    else:
+        logging.info("Bulk submission completed successfully.")
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        logging.error(f"Interrupted. If '{PENDING_FILE}' exists, check whether that offer was created before restarting.")
+        sys.exit(130)
