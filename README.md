@@ -1,12 +1,15 @@
 # PlayerAuctions Automation Suite
 
-Two Python scripts for collecting Pokémon GO powerleveling offers from PlayerAuctions storefronts and publishing offers to your own store.
+Collect Pokémon GO boosting offers from PlayerAuctions storefronts and publish offers to your own store using a browser session cookie or the official Seller API.
 
 ## Project structure
 
 ```text
 pa_scraper.py                   Scrapes a storefront into data/offers.csv
-pa_cookie_publisher.py          Publishes offers and tracks batch progress
+pa_cookie_publisher.py          Publishes with a browser session cookie
+pa_api_publisher.py             Publishes with the official Seller API
+common/pa_publisher.py          Shared credentials, CSV validation, and batch progress
+.env.example                    Template for local publisher credentials
 data/offers.example.csv         Sample input for a manually prepared batch
 assets/offers.description.html  Listing description template
 runtime/                       Local logs, publisher settings, and batch state
@@ -34,12 +37,19 @@ python pa_scraper.py
 
 Enter the target seller’s username to generate `data/offers.csv`. For a manually prepared batch, copy `data/offers.example.csv` to `data/offers.csv` and edit the rows.
 
-### Publish offers
+### Publish with a cookie
 
 1. Sign in to PlayerAuctions. In your browser’s developer tools, open **Network**, open an existing offer for editing, and copy the full `Cookie` request header.
 2. Run `python pa_cookie_publisher.py`.
-3. Enter your username and paste the cookie when prompted.
+3. Enter your username and paste the cookie when prompted. The publisher saves them in `.env`.
 
-The publisher resumes a queue that contains offers. An empty or missing queue starts a new batch from `data/offers.csv`.
+### Publish with the Seller API
 
-For CSV rules, session behavior, and interrupted-submission recovery, see [AGENTS.md](AGENTS.md).
+1. Run `python pa_api_publisher.py`.
+2. Enter your username, API key, and API secret if prompted. The publisher saves any missing values to `.env` and continues with the batch.
+
+Get an approved seller API key and add your outgoing IP to its allowlist. [PlayerAuctions API key setup](https://support.playerauctions.com/hc/en-us/articles/58571689052697)
+
+Each publisher resumes its own queue. An empty or missing queue starts a new batch from `data/offers.csv`.
+
+For CSV rules, credentials, and interrupted-submission recovery, see [AGENTS.md](AGENTS.md).

@@ -31,15 +31,23 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install httpx pyinstaller
+        pip install httpx python-dotenv pyinstaller
 
-    - name: Build executable with PyInstaller
+    - name: Build publisher executables
       run: |
         pyinstaller --onefile --name pa_cookie_publisher --add-data "assets/offers.description.html:assets" pa_cookie_publisher.py
+        pyinstaller --onefile --name pa_api_publisher --add-data "assets/offers.description.html:assets" pa_api_publisher.py
 
-    - name: Upload artifact
+    - name: Upload cookie publisher
       uses: actions/upload-artifact@v4
       with:
         name: pa_cookie_publisher-${{ runner.os }}
         path: dist/pa_cookie_publisher*
+        retention-days: 90
+
+    - name: Upload API publisher
+      uses: actions/upload-artifact@v4
+      with:
+        name: pa_api_publisher-${{ runner.os }}
+        path: dist/pa_api_publisher*
         retention-days: 90
