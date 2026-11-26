@@ -1,9 +1,11 @@
+import csv
 import time
 from curl_cffi import requests
 from bs4 import BeautifulSoup
 import logging
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 ROOT_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DATA_DIR = ROOT_DIR / "data"
@@ -21,7 +23,7 @@ logging.basicConfig(
     ]
 )
 
-OUTPUT_FILE = DATA_DIR / "offers.txt"
+OUTPUT_FILE = DATA_DIR / "offers.csv"
 
 # Normalization map to match your publisher script's exact CATEGORY_IDS keys
 CATEGORY_MAP = {
@@ -86,7 +88,7 @@ def scrape_entire_store(username: str):
                     continue
                     
                 title_link = title_element.find('a', class_='txt-hot')
-                title = title_link.text.strip() if title_link else "Unknown Title"
+                title = title_link.text.replace(",", "").strip() if title_link else "Unknown Title"
                 
                 # 2. Extract Category
                 category_wrap = title_element.find('div', class_='item-search-wrap')
@@ -103,13 +105,9 @@ def scrape_entire_store(username: str):
                 price_element = card.find('div', class_='offer-price-tag')
                 price = "N/A"
                 if price_element:
-                    price = price_element.text.replace('$', '').strip()
+                    price = price_element.text.replace('$', '').replace(',', '').strip()
 
-                all_scraped_offers.append({
-                    "title": title,
-                    "price": price,
-                    "category": category
-                })
+                all_scraped_offers.append((title, price, category))
                 page_offers_count += 1
                 
             logging.info(f"Page {page_index} parsed. Found {page_offers_count} offers.")
@@ -126,17 +124,11 @@ def scrape_entire_store(username: str):
     logging.info(f"Total Pages Processed: {page_index - 1}")
     logging.info(f"Total Unique Offers Found: {len(all_scraped_offers)}")
     
-    # --- WRITE TO OFFERS.TXT ---
     if all_scraped_offers:
         logging.info(f"Writing dataset directly to '{OUTPUT_FILE}'...")
         
         try:
-            # "w" mode handles wiping the old contents automatically if it exists
-            with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
-                for offer in all_scraped_offers:
-                    # Formats exactly as: Title | Price | Category
-                    line = f"{offer['title']} | {offer['price']} | {offer['category']}\n"
-                    file.write(line)
+            save_scraped_offers(all_scraped_offers)
                     
             logging.info(f"Success! Saved all {len(all_scraped_offers)} entries to '{OUTPUT_FILE}'. Ready for publishing.")
             
@@ -144,6 +136,23 @@ def scrape_entire_store(username: str):
             logging.error(f"Failed to write data to file: {str(e)}")
     else:
         logging.warning("No offers found to export.")
+
+
+def save_scraped_offers(offers):
+    temporary_file = NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=OUTPUT_FILE.parent,
+        prefix=f"{OUTPUT_FILE.stem}.", suffix=".tmp", delete=False,
+    )
+    temporary_path = Path(temporary_file.name)
+    try:
+        with temporary_file:
+            writer = csv.writer(temporary_file)
+            writer.writerow(("title", "price", "category"))
+            writer.writerows(offers)
+        temporary_path.replace(OUTPUT_FILE)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     print("--- PlayerAuctions Store Scraper ---")

@@ -1,4 +1,5 @@
 import asyncio
+import csv
 # pyrefly: ignore [missing-import]
 import httpx
 import logging
@@ -9,6 +10,7 @@ import atexit
 import re
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 ROOT_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", ROOT_DIR))
@@ -59,9 +61,10 @@ ENDPOINT = "https://offer-api.playerauctions.com/api/offers/powerleveling"
 # You can hardcode your username/cookie here, or leave them blank to be prompted in the terminal
 USERNAME = ""
 COOKIE = "" 
-FILE_NAME = DATA_DIR / "offers.txt"
-TEMP_FILE = COOKIE_RUNTIME_DIR / "offers_remaining.txt"
-PENDING_FILE = COOKIE_RUNTIME_DIR / "pending_submission.txt"
+FILE_NAME = DATA_DIR / "offers.csv"
+TEMP_FILE = COOKIE_RUNTIME_DIR / "offers_remaining.csv"
+PENDING_FILE = COOKIE_RUNTIME_DIR / "pending_submission.csv"
+OFFER_COLUMNS = ("title", "price", "category")
 REQUEST_DEADLINE_SECONDS = 60
 # Number of units to list for each offer (e.g. 100 means 100 units per offer slot)
 TOTAL_UNIT = 100
@@ -86,56 +89,60 @@ except FileNotFoundError:
     logging.error(f"CRITICAL ERROR: '{DESCRIPTION_FILE}' not found. Please create it and restart.")
     sys.exit(1)
 
-# --- HELPER: Parse a raw line from a text file into an offer dict ---
-def parse_offer_line(raw_line: str, line_number: int, source_file: str) -> dict:
-    """Parses a pipe-separated offer line and returns a validated offer dict.
-    Raises SystemExit on any validation error."""
-    parts = raw_line.split("|")
-
-    if len(parts) >= 3:
-        category_str = parts[-1].strip()
-        price_str = parts[-2].strip()
-        title = "|".join(parts[:-2]).strip()
-        
-        # 0. Validate Title Format
-        # PlayerAuctions titles reject non-ASCII characters (like en-dashes '–') and some symbols like '+'
-        if not title.isascii():
-            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Title format error.")
-            logging.error(f"Title contains non-ASCII characters (e.g., special dashes '–', smart quotes, emojis): '{title}'")
-            logging.error("Please replace them with standard keyboard characters (like regular hyphens '-') and restart.")
-            sys.exit(1)
-            
-        if '+' in title:
-            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Title format error.")
-            logging.error(f"Title contains the restricted '+' symbol: '{title}'")
-            logging.error("Please spell out 'Plus' or use '&' or 'and' instead, then restart.")
-            sys.exit(1)
-
-        # 1. Parse & Validate Price (Supports decimals)
+def read_offer_rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.reader(file, strict=True)
         try:
-            price = round(float(price_str), 2)
-            if price < 5.00:
-                logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Price is ${price:.2f}. PlayerAuctions requires a minimum of $5.00.")
-                logging.error(f"Please fix your {source_file} file and restart the script.")
-                sys.exit(1)
-        except ValueError:
-            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: '{price_str}' is not a valid number for the price.")
-            logging.error(f"Please fix your {source_file} file and restart the script.")
-            sys.exit(1)
+            header = next((row for row in reader if row), None)
+            if header is None:
+                return
+            if tuple(header) != OFFER_COLUMNS:
+                raise ValueError(f"'{path}' must start with the CSV header {','.join(OFFER_COLUMNS)}.")
+            for row in reader:
+                if not row:
+                    continue
+                if len(row) != len(OFFER_COLUMNS):
+                    raise ValueError(f"'{path}' on line {reader.line_num}: expected title, price, and category.")
+                yield reader.line_num, tuple(row)
+        except csv.Error as exc:
+            raise ValueError(f"'{path}' on line {reader.line_num}: {exc}") from exc
 
-        # 2. Validate Category ID
-        if category_str not in CATEGORY_IDS:
-            logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Unknown category '{category_str}'.")
-            logging.error(f"Valid categories are: {', '.join(CATEGORY_IDS.keys())}")
-            logging.error(f"Please fix your {source_file} file and restart the script.")
-            sys.exit(1)
 
-        parent_item_id = CATEGORY_IDS[category_str]
-    else:
-        logging.error(f"CRITICAL ERROR in '{source_file}' on Line {line_number}: Missing price or category separator ('|').")
-        logging.error("Format must be: Title | Price | Category")
-        logging.error(f"Please fix your {source_file} file and restart the script.")
-        sys.exit(1)
+def write_offer_rows(path, rows):
+    temporary_file = NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=path.parent,
+        prefix=f"{path.stem}.", suffix=".tmp", delete=False,
+    )
+    temporary_path = Path(temporary_file.name)
+    try:
+        with temporary_file:
+            writer = csv.writer(temporary_file)
+            writer.writerow(OFFER_COLUMNS)
+            writer.writerows(rows)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+
+def parse_offer_row(row, line_number, source_file):
+    """Validate a CSV row and convert it to a publishable offer."""
+    title, price_str, category_str = (field.strip() for field in row)
+    location = f"'{source_file}' on line {line_number}"
+
+    if not title.isascii():
+        raise ValueError(f"{location}: Title contains non-ASCII characters: '{title}'. Use standard keyboard characters.")
+    if "+" in title:
+        raise ValueError(f"{location}: Title contains '+': '{title}'. Use 'Plus', '&', or 'and'.")
+
+    try:
+        price = round(float(price_str), 2)
+    except ValueError as exc:
+        raise ValueError(f"{location}: '{price_str}' is not a valid price.") from exc
+    if price < 5.00:
+        raise ValueError(f"{location}: Price is ${price:.2f}. PlayerAuctions requires a minimum of $5.00.")
+
+    if category_str not in CATEGORY_IDS:
+        raise ValueError(f"{location}: Unknown category '{category_str}'. Valid categories: {', '.join(CATEGORY_IDS)}.")
 
     return {
         "offerId": None,
@@ -146,46 +153,74 @@ def parse_offer_line(raw_line: str, line_number: int, source_file: str) -> dict:
         "agreeCheck": True,
         "price": price,
         "totalUnit": TOTAL_UNIT,
-        "parentItemId": parent_item_id,
+        "parentItemId": CATEGORY_IDS[category_str],
         "itemId": "",
         "actionType": "",
-        "_raw_line": raw_line  # Internal field — used to remove the line from temp file after success
+        "_source_row": row,
     }
 
 
-# --- HELPER: Remove a successfully uploaded offer from the temp file ---
-def remove_from_temp_file(raw_line: str):
-    """Deletes the first matching line from TEMP_FILE. Called after every successful upload."""
+def read_legacy_offer_rows(path):
+    with path.open(encoding="utf-8-sig") as file:
+        for line_number, line in enumerate(file, 1):
+            if not line.strip():
+                continue
+            row = tuple(field.strip() for field in line.rsplit("|", 2))
+            if len(row) != 3:
+                raise ValueError(f"'{path}' on line {line_number}: expected title, price, and category separated by '|'.")
+            yield line_number, row
+
+
+def migrate_legacy_state(csv_path):
+    legacy_path = csv_path.with_suffix(".txt")
+    if not legacy_path.exists():
+        return
+
+    rows = [row for _, row in read_legacy_offer_rows(legacy_path)]
+    if csv_path.exists():
+        if [row for _, row in read_offer_rows(csv_path)] != rows:
+            raise ValueError(f"'{csv_path}' and '{legacy_path}' contain different rows. Reconcile both files before continuing.")
+    else:
+        write_offer_rows(csv_path, rows)
+    legacy_path.unlink()
+    logging.info(f"Migrated '{legacy_path}' to '{csv_path}'.")
+
+
+def load_offers():
+    if TEMP_FILE.exists():
+        offers = [parse_offer_row(row, line_number, TEMP_FILE) for line_number, row in read_offer_rows(TEMP_FILE)]
+        if offers:
+            logging.info(f"Resuming with {len(offers)} remaining offers from '{TEMP_FILE}'.")
+            return offers, TEMP_FILE
+
+    legacy_path = FILE_NAME.with_suffix(".txt")
+    if not FILE_NAME.exists() and legacy_path.exists():
+        offers = [parse_offer_row(row, line_number, legacy_path) for line_number, row in read_legacy_offer_rows(legacy_path)]
+        write_offer_rows(FILE_NAME, (offer["_source_row"] for offer in offers))
+        logging.info(f"Converted '{legacy_path}' to '{FILE_NAME}'.")
+    else:
+        offers = [parse_offer_row(row, line_number, FILE_NAME) for line_number, row in read_offer_rows(FILE_NAME)]
+
+    random.shuffle(offers)
+    write_offer_rows(TEMP_FILE, (offer["_source_row"] for offer in offers))
+    logging.info(f"Saved {len(offers)} offers from '{FILE_NAME}' in randomized order to '{TEMP_FILE}'.")
+    return offers, FILE_NAME
+
+
+def remove_from_temp_file(source_row):
+    """Remove the first matching CSV row after a successful upload."""
     try:
-        with open(TEMP_FILE, "r", encoding="utf-8") as f:
-            lines = f.readlines()
-
-        # Remove first exact match (raw_line was stored without trailing newline)
-        updated = []
-        removed = False
-        for line in lines:
-            if not removed and line.rstrip("\n\r") == raw_line:
-                removed = True  # Skip (delete) this one entry
-            else:
-                updated.append(line)
-
-        if not removed:
-            logging.warning(f"Could not find offer line in '{TEMP_FILE}' for removal — it may have already been removed.")
+        remaining = [row for _, row in read_offer_rows(TEMP_FILE)]
+        if source_row not in remaining:
+            logging.warning(f"Could not find the offer row in '{TEMP_FILE}'.")
             return False
-
-        if updated:
-            with open(TEMP_FILE.with_suffix(".tmp"), "w", encoding="utf-8") as f:
-                f.writelines(updated)
-            os.replace(TEMP_FILE.with_suffix(".tmp"), TEMP_FILE)
-        else:
-            # Keep an empty queue so restarting cannot publish the source file again.
-            TEMP_FILE.with_suffix(".tmp").write_text("", encoding="utf-8")
-            os.replace(TEMP_FILE.with_suffix(".tmp"), TEMP_FILE)
-            logging.info(f"All offers uploaded. Empty queue retained at '{TEMP_FILE}'.")
+        remaining.remove(source_row)
+        write_offer_rows(TEMP_FILE, remaining)
+        if not remaining:
+            logging.info(f"All offers uploaded. The queue at '{TEMP_FILE}' is empty.")
         return True
-
-    except Exception as e:
-        logging.error(f"Failed to update '{TEMP_FILE}': {type(e).__name__} - {str(e)}")
+    except (OSError, ValueError) as exc:
+        logging.error(f"Failed to update '{TEMP_FILE}': {exc}")
         return False
 
 
@@ -197,53 +232,13 @@ class SubmissionHalt(Exception):
     """A definitive response requires stopping the batch."""
 
 
-def mark_pending(raw_line: str):
-    with open(PENDING_FILE, "w", encoding="utf-8") as f:
-        f.write(raw_line + "\n")
+def mark_pending(source_row):
+    write_offer_rows(PENDING_FILE, [source_row])
 
 
 def clear_pending():
     PENDING_FILE.unlink(missing_ok=True)
 
-
-# --- READ OFFERS FROM FILE (resume from temp or start fresh) ---
-OFFERS = []
-
-if os.path.exists(TEMP_FILE):
-    # Resume from a previous interrupted session
-    logging.info(f"Found existing '{TEMP_FILE}'. Resuming from previous session...")
-    source_file = TEMP_FILE
-    resume_mode = True
-else:
-    # Fresh start — validate offers.txt and copy it shuffled into the temp file
-    if not os.path.exists(FILE_NAME):
-        logging.error(f"Critical: '{FILE_NAME}' not found.")
-        sys.exit(1)
-    source_file = FILE_NAME
-    resume_mode = False
-
-with open(source_file, "r", encoding="utf-8") as file:
-    for line_number, line in enumerate(file, 1):
-        raw_line = line.strip()
-        if not raw_line:
-            continue
-        offer = parse_offer_line(raw_line, line_number, source_file)
-        OFFERS.append(offer)
-
-if not resume_mode:
-    # Shuffle first, then write the shuffled order to the temp file
-    random.shuffle(OFFERS)
-    logging.info(f"Loaded {len(OFFERS)} offers from '{FILE_NAME}' in randomized order.")
-    try:
-        with open(TEMP_FILE, "w", encoding="utf-8") as f:
-            for offer in OFFERS:
-                f.write(offer["_raw_line"] + "\n")
-        logging.info(f"Shuffled queue saved to '{TEMP_FILE}'. Progress will be tracked here.")
-    except Exception as e:
-        logging.error(f"Failed to create temp file '{TEMP_FILE}': {type(e).__name__} - {str(e)}")
-        sys.exit(1)
-else:
-    logging.info(f"Resuming with {len(OFFERS)} remaining offers from '{TEMP_FILE}'.")
 
 async def refresh_token(client: httpx.AsyncClient, headers: dict) -> bool:
     """Attempt to refresh the authentication tokens."""
@@ -294,7 +289,7 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
     """Posts a single offer. Returns True on success (accepted by server), False otherwise."""
     title_short = offer.get('title')[:15]
     # Strip internal tracking field before sending to the API
-    payload = {k: v for k, v in offer.items() if k != "_raw_line"}
+    payload = {k: v for k, v in offer.items() if k != "_source_row"}
     try:
         response = await asyncio.wait_for(
             client.post(ENDPOINT, headers=headers, json=payload),
@@ -362,15 +357,23 @@ async def post_offer(client: httpx.AsyncClient, headers: dict, offer: dict, retr
 async def main():
     print("--- PlayerAuctions Bulk Offers Production Script ---")
 
-    if PENDING_FILE.exists():
-        logging.error(f"An earlier submission has an unknown outcome. See '{PENDING_FILE}'.")
-        logging.error("Check your PlayerAuctions offers. If it was created and its line is still in the remaining-offers file, remove one matching line. Then delete the pending-submission file and rerun.")
+    try:
+        migrate_legacy_state(PENDING_FILE)
+        migrate_legacy_state(TEMP_FILE)
+        if PENDING_FILE.exists():
+            logging.error(f"An earlier submission has an unknown outcome. See '{PENDING_FILE}'.")
+            logging.error(f"Check your PlayerAuctions offers. If it was created and its row is still in '{TEMP_FILE}', remove one matching row. Then delete '{PENDING_FILE}' and rerun.")
+            sys.exit(1)
+
+        offers, source_file = load_offers()
+    except (OSError, ValueError) as exc:
+        logging.error(f"Could not load offer files: {exc}")
         sys.exit(1)
 
-    if not OFFERS:
-        logging.info(f"No queued offers in '{TEMP_FILE}'. To start a new batch, delete this empty queue file and rerun.")
+    if not offers:
+        logging.info(f"No offers found in '{source_file}'.")
         return
-    
+
     pa_username = USERNAME.strip()
     live_cookie = COOKIE.strip()
     
@@ -403,7 +406,7 @@ async def main():
         logging.error("Username cannot be empty. Exiting.")
         return
         
-    for offer in OFFERS:
+    for offer in offers:
         offer["offerDesc"] = offer["offerDesc"].replace(
             "{STORE_URL_PLACEHOLDER}",
             f"https://www.playerauctions.com/store/{pa_username}/"
@@ -443,14 +446,13 @@ async def main():
         "Cookie": live_cookie
     }
 
-    source_label = TEMP_FILE if resume_mode else FILE_NAME
-    logging.info(f"Starting bulk creation for {len(OFFERS)} offers from '{source_label}'...")
+    logging.info(f"Starting bulk creation for {len(offers)} offers from '{source_file}'...")
     
     # 30-second timeout ensures the initial TLS handshake has plenty of time
     async with httpx.AsyncClient(timeout=30.0) as client:
         rejected = 0
-        for index, offer in enumerate(OFFERS):
-            mark_pending(offer["_raw_line"])
+        for index, offer in enumerate(offers):
+            mark_pending(offer["_source_row"])
             try:
                 success = await post_offer(client, headers, offer)
             except SubmissionHalt:
@@ -463,15 +465,15 @@ async def main():
 
             if success:
                 # Remove this offer from the temp file so it won't be retried on resume
-                if not remove_from_temp_file(offer["_raw_line"]):
+                if not remove_from_temp_file(offer["_source_row"]):
                     logging.error(f"Could not save progress. Reconcile '{PENDING_FILE}' before restarting.")
                     sys.exit(1)
             else:
                 rejected += 1
             clear_pending()
             
-            if index < len(OFFERS) - 1:
-                logging.info(f"Enforcing 5-second rate-limit buffer... ({index + 1}/{len(OFFERS)} completed)")
+            if index < len(offers) - 1:
+                logging.info(f"Enforcing 5-second rate-limit buffer... ({index + 1}/{len(offers)} completed)")
                 await asyncio.sleep(5)
             
     if rejected:

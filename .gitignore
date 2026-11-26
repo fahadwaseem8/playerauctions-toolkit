@@ -220,5 +220,5 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Local offer input and runtime state
-/data/offers.txt
+/data/offers.csv
 /runtime/

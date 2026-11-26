@@ -4,7 +4,9 @@ A private Python automation suite designed to scrape competitor storefronts and 
 
 This suite currently has two scripts: a Store Scraper (`pa_scraper.py`) to extract market data and a cookie-based Bulk Publisher (`pa_cookie_publisher.py`) to upload listings. A separate `pa_api_publisher.py` is planned for later.
 
-The scripts stay in the project root. The offer input and example are in `data/`, the description template is in `assets/`, and local logs, credentials, and resume state are in the Git-ignored `runtime/` folder. The cookie publisher resumes from `runtime/cookie/offers_remaining.txt` when that file exists; otherwise it starts from `data/offers.txt`. An empty remaining-offers file means the batch is complete; delete it to start a new batch.
+The scripts stay in the project root. The offer input and example are in `data/`, the description template is in `assets/`, and local logs, credentials, and resume state are in the Git-ignored `runtime/` folder. The cookie publisher resumes from `runtime/cookie/offers_remaining.csv` when it contains offers. If the queue is missing, empty, or contains only the header, the publisher starts a new batch from `data/offers.csv`.
+
+On startup, the publisher migrates existing text queues and pending submissions to CSV, preserving their rows and order. It can also convert the old text input if `data/offers.csv` is missing.
 
 ---
 
@@ -18,13 +20,13 @@ A specialized web scraper that bypasses Cloudflare's bot protection to clone a t
 * **Smart Parsing:** Uses `BeautifulSoup` to extract deeply nested titles, categories, and prices directly from the Document Object Model (DOM).
 * **Auto-Pagination:** Automatically detects and navigates through all pages of a seller's store until the inventory is exhausted.
 * **Category Normalization:** Automatically maps a competitor's category strings to the strict format required by the publisher script.
-* **Seamless Export:** Completely overwrites and formats `data/offers.txt` so it is immediately ready for the publisher script.
+* **Seamless Export:** Overwrites `data/offers.csv` with the scraped offers, removing commas from titles so they usually need no quoting.
 
 ---
 
 ## Tool 2: The Cookie Publisher (`pa_cookie_publisher.py`)
 
-An asynchronous uploader that reads `data/offers.txt` and pushes the listings directly to your PlayerAuctions store.
+An asynchronous uploader that reads `data/offers.csv` and pushes the listings directly to your PlayerAuctions store.
 
 ### Core Functionality
 
@@ -33,7 +35,7 @@ An asynchronous uploader that reads `data/offers.txt` and pushes the listings di
 * **Rate-Limit Compliance:** Implements a strict 5-second delay between successful requests to prevent triggering the server's automated spam filters.
 * **Strict Validation:** Pre-checks all offer prices (minimum $5.00) and category names before sending API requests to prevent malformed data from reaching the server.
 * **Session Management & Protection:** Features an automatic token refresh system. If the session expires (401 Unauthorized), the script attempts to refresh the cookie in the background and seamlessly continues. If the refresh fails or account-level macro rate limits are hit, execution safely halts.
-* **Interrupted submissions:** Each offer POST has a 60-second total deadline. If the connection fails, times out, or is interrupted before the result is known, the script leaves `runtime/cookie/pending_submission.txt` and stops. Before restarting, check whether that offer appears in your PlayerAuctions account. If it does and the matching line remains in `runtime/cookie/offers_remaining.txt`, remove one matching line. Then delete `pending_submission.txt` and rerun.
+* **Interrupted submissions:** Each offer POST has a 60-second total deadline. If the connection fails, times out, or is interrupted before the result is known, the script leaves `runtime/cookie/pending_submission.csv` and stops. Before restarting, check whether that offer appears in your PlayerAuctions account. If it does and the matching row remains in `runtime/cookie/offers_remaining.csv`, remove one matching row and keep the header. Then delete `pending_submission.csv` and rerun.
 
 ### Rate Limiting Insights
 
@@ -55,21 +57,17 @@ The cookie publisher uses `runtime/cookie/config.json` to store your PlayerAucti
 
 ---
 
-## Configuration: The `data/offers.txt` File
+## Offer input (`data/offers.csv`)
 
-While the scraper generates this file automatically, you can also create or edit it manually. Every single offer must be placed on its own line using a strict, pipe-separated (`|`) format.
+The scraper generates this file automatically. To create it by hand, copy `data/offers.example.csv` to `data/offers.csv`. Keep the header `title,price,category` and add one offer per CSV row.
 
-### Line Format
-
-**`Title string (can contain pipes) | Price | Category`**
-
-* **Title:** The name of your service. You may use pipes `|` inside the title for styling. The script reads from right to left to isolate the price and category.
-* **Price:** **MUST BE $5.00 OR HIGHER.** PlayerAuctions enforces a strict $5 minimum. Decimals are fully supported (e.g., `14.99`). Do not include the `$` symbol.
-* **Category:** Must exactly match one of the predefined categories.
+* **Title** is the name of your service. Use pipes `|` for styling and omit commas to keep the field unquoted.
+* **Price** is at least **$5.00**. Enter a number such as `14.99` without a dollar sign or thousands separators.
+* **Category** must exactly match one of the predefined categories.
 
 ### Available Categories
 
-You must type these exactly as written (case-sensitive) at the end of your line:
+Enter the category exactly as written in the final column.
 
 * `Levelling`
 * `Powerleveling`
@@ -81,13 +79,13 @@ You must type these exactly as written (case-sensitive) at the end of your line:
 * `Stardust Farming`
 * `Custom Offer`
 
-### Example `data/offers.txt` Setup
+### Example
 
-```text
-10 Million XP Grind | 6,500 Catches | 2-4x Random Shinies | 12 | Levelling
-Basic Community Day Farming | 1 Hour Playtime | Candies + Shinies | 5.50 | Powerleveling
-Pilot Platinum Medal Completion | 10,000,000 Trade Distance KM | Fast Delivery | 14.99 | Pokemon Trading
-
+```csv
+title,price,category
+10 Million XP Grind | 6500 Catches | 2-4x Random Shinies,12.00,Levelling
+Basic Community Day Farming | 1 Hour Playtime | Candies & Shinies,5.50,Powerleveling
+Pilot Platinum Medal Completion | 10000000 Trade Distance KM | Fast Delivery,14.99,Pokemon Trading
 ```
 
 ---
@@ -138,7 +136,7 @@ python pa_scraper.py
 
 
 2. Enter the target username (e.g., `gamingtrade`) when prompted.
-3. The script will navigate the target store and generate a populated `data/offers.txt` file.
+3. The script will navigate the target store and generate `data/offers.csv`.
 
 ### Step 2: Publish Offers
 
