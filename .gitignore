@@ -219,6 +219,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Miscellaneous
+.DS_Store
+thumbs.db
+.vscode/
+
 # Local offer input and runtime state
 /data/offers.csv
 /runtime/
